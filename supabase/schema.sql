@@ -264,14 +264,20 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  initial_role public.user_role := 'CONDUCTOR';
 BEGIN
+  IF NEW.raw_user_meta_data->>'role' IN ('CONDUCTOR', 'ADMIN_GRIFO') THEN
+    initial_role := (NEW.raw_user_meta_data->>'role')::public.user_role;
+  END IF;
+
   INSERT INTO public.profiles (id, email, full_name, avatar_url, role)
   VALUES (
     NEW.id,
     COALESCE(NEW.email, ''),
     COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.raw_user_meta_data->>'name', ''),
     NEW.raw_user_meta_data->>'avatar_url',
-    'CONDUCTOR'
+    initial_role
   )
   ON CONFLICT (id) DO NOTHING;
 
@@ -284,6 +290,41 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW
   EXECUTE FUNCTION public.handle_new_user();
+
+-- 4.3.1 Sincronizar rol inicial (CONDUCTOR o ADMIN_GRIFO) para altas recientes por OAuth
+CREATE OR REPLACE FUNCTION public.set_initial_registration_role(requested_role public.user_role)
+RETURNS public.user_role
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  current_profile public.profiles%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Usuario no autenticado';
+  END IF;
+
+  SELECT * INTO current_profile
+  FROM public.profiles
+  WHERE id = auth.uid();
+
+  IF NOT FOUND THEN
+    RETURN 'CONDUCTOR';
+  END IF;
+
+  IF requested_role = 'ADMIN_GRIFO'
+     AND current_profile.role = 'CONDUCTOR'
+     AND current_profile.created_at >= NOW() - INTERVAL '10 minutes' THEN
+    UPDATE public.profiles
+    SET role = 'ADMIN_GRIFO'
+    WHERE id = auth.uid();
+    RETURN 'ADMIN_GRIFO';
+  END IF;
+
+  RETURN current_profile.role;
+END;
+$$;
 
 -- 4.4 Helper para verificar rol SUPER_ADMIN sin recursión en RLS
 CREATE OR REPLACE FUNCTION public.is_super_admin()
@@ -366,6 +407,16 @@ CREATE POLICY "profiles_select_own_or_admin"
   FOR SELECT
   TO authenticated
   USING (id = auth.uid() OR public.is_super_admin());
+
+DROP POLICY IF EXISTS "profiles_insert_own" ON public.profiles;
+CREATE POLICY "profiles_insert_own"
+  ON public.profiles
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    id = auth.uid()
+    AND role IN ('CONDUCTOR', 'ADMIN_GRIFO')
+  );
 
 DROP POLICY IF EXISTS "profiles_update_own" ON public.profiles;
 CREATE POLICY "profiles_update_own"

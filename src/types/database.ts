@@ -355,6 +355,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      get_public_fuel_prices: {
+        Args: { requested_fuel: FuelType };
+        Returns: {
+          station_id: string;
+          name: string;
+          address: string;
+          district: HuamangaDistrict;
+          latitude: number;
+          longitude: number;
+          price: number;
+          in_stock: boolean;
+          updated_at: string;
+        }[];
+      };
       is_super_admin: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;

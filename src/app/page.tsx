@@ -448,6 +448,10 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
+        <Link href="/precios" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-[#0F766E] px-4 text-sm font-bold text-white hover:bg-[#115E59]">
+          <Fuel className="h-4 w-4" aria-hidden="true" />
+          Comparar precios de combustible
+        </Link>
         <Suspense fallback={<MainSessionSkeleton />}>
           <MainSessionArea />
         </Suspense>

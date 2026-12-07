@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
   UserCheck,
+  UserCircle2,
   UserPlus,
 } from "lucide-react";
 import { getAuthenticatedSession } from "@/lib/auth/session";
@@ -93,6 +94,13 @@ async function NavbarActions() {
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       )}
+      <Link
+        href="/perfil"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:text-sm"
+      >
+        <UserCircle2 className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+        <span className="hidden sm:inline">Mi perfil</span>
+      </Link>
       <span
         className={`hidden rounded-full border px-2.5 py-1 text-xs font-semibold md:inline-flex ${getRoleBadgeClasses(session.role)}`}
       >
@@ -332,8 +340,8 @@ async function MainSessionArea() {
               {getRoleDescription(session.role)}
             </p>
 
-            {hasDedicatedPanel && (
-              <div className="pt-1">
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              {hasDedicatedPanel && (
                 <Link
                   href={rolePanelPath}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#115E59]"
@@ -341,8 +349,15 @@ async function MainSessionArea() {
                   <span>Ir al panel de {getRoleLabel(session.role)}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-              </div>
-            )}
+              )}
+              <Link
+                href="/perfil"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] shadow-2xs transition hover:bg-slate-50"
+              >
+                <UserCircle2 className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                <span>Mi perfil y permisos</span>
+              </Link>
+            </div>
           </div>
         </div>
 

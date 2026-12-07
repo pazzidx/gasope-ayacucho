@@ -1,8 +1,11 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { getAuthenticatedSession } from "@/lib/auth/session";
-import { getRedirectPathByRole } from "@/lib/auth/roles";
+import { createClient } from "@/lib/supabase/server";
+import { requireRole } from "@/lib/auth/rbac";
 import { RoleDashboardShell } from "@/components/auth/RoleDashboardShell";
+import {
+  OwnerStationsManager,
+  type OwnerStationSummary,
+} from "@/components/stations/OwnerStationsManager";
 
 const ADMIN_GRIFO_HIGHLIGHTS = [
   {
@@ -23,24 +26,32 @@ const ADMIN_GRIFO_HIGHLIGHTS = [
 ];
 
 async function AdminGrifoContent() {
-  const session = await getAuthenticatedSession();
+  const session = await requireRole(["ADMIN_GRIFO", "SUPER_ADMIN"], {
+    loginNextPath: "/admin-grifo",
+    deniedFromPath: "/admin-grifo",
+  });
 
-  if (!session) {
-    redirect("/login?next=/admin-grifo");
-  }
+  const supabase = await createClient();
+  const { data: stations } = await supabase
+    .from("gas_stations")
+    .select(
+      "id, ruc, name, brand, address, district, phone, status, is_transparent_sealed, rejection_reason"
+    )
+    .eq("owner_id", session.userId)
+    .order("created_at", { ascending: false });
 
-  if (session.role !== "ADMIN_GRIFO" && session.role !== "SUPER_ADMIN") {
-    redirect(getRedirectPathByRole(session.role));
-  }
+  const ownerStations: OwnerStationSummary[] = stations ?? [];
 
   return (
     <RoleDashboardShell
       session={session}
       panelTitle="Panel de Administrador de Grifo"
-      panelSubtitle="Tu sesión como ADMIN_GRIFO está verificada y lista para gestionar tus estaciones en Huamanga."
+      panelSubtitle="Tu sesión como ADMIN_GRIFO está verificada y restringida únicamente a tus estaciones asignadas."
       accentRole="ADMIN_GRIFO"
       highlights={ADMIN_GRIFO_HIGHLIGHTS}
-    />
+    >
+      <OwnerStationsManager initialStations={ownerStations} />
+    </RoleDashboardShell>
   );
 }
 

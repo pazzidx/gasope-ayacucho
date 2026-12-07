@@ -1,10 +1,14 @@
 import { createClient } from "@/lib/supabase/server";
+import {
+  logSupabaseSubscriptionError,
+  mapSubscriptionDatabaseError,
+} from "@/lib/subscriptions/errors";
 import { isSubscriptionCurrentlyActive } from "@/lib/subscriptions/plans";
 import type { GasStationRow, SubscriptionRow, UserRole } from "@/types/database";
 
 export type SubscriptionStationInfo = Pick<
   GasStationRow,
-  "id" | "name" | "brand" | "district" | "status" | "ruc"
+  "id" | "name" | "district" | "status"
 >;
 
 export type SubscriptionWithStation = SubscriptionRow & {
@@ -17,6 +21,7 @@ export interface UserSubscriptionsOverview {
   subscriptions: SubscriptionWithStation[];
   ownedStations: SubscriptionStationInfo[];
   loadError: string | null;
+  stationsLoadError: string | null;
 }
 
 export interface SuperAdminSubscriptionSummary {
@@ -26,9 +31,13 @@ export interface SuperAdminSubscriptionSummary {
 }
 
 export async function getUserSubscriptionsOverview(
-  userId: string
+  userId: string,
+  userRole: UserRole | null,
+  now: Date = new Date()
 ): Promise<UserSubscriptionsOverview> {
   const supabase = await createClient();
+
+  const shouldQueryStations = userRole === "ADMIN_GRIFO";
 
   const [subscriptionsRes, stationsRes] = await Promise.all([
     supabase
@@ -36,21 +45,36 @@ export async function getUserSubscriptionsOverview(
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false }),
-    supabase
-      .from("gas_stations")
-      .select("id, name, brand, district, status, ruc")
-      .eq("owner_id", userId)
-      .order("created_at", { ascending: false }),
+    shouldQueryStations
+      ? supabase
+          .from("gas_stations")
+          .select("id, name, district, status")
+          .eq("owner_id", userId)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as SubscriptionStationInfo[], error: null }),
   ]);
 
+  if (stationsRes.error) {
+    logSupabaseSubscriptionError("getUserSubscriptionsOverview.stations", stationsRes.error);
+  }
+
+  const stationsLoadError = stationsRes.error
+    ? mapSubscriptionDatabaseError("stations", stationsRes.error)
+    : null;
+
   if (subscriptionsRes.error) {
+    logSupabaseSubscriptionError(
+      "getUserSubscriptionsOverview.subscriptions",
+      subscriptionsRes.error,
+      subscriptionsRes.status
+    );
     return {
       activeSubscription: null,
       pendingSubscription: null,
       subscriptions: [],
       ownedStations: stationsRes.data ?? [],
-      loadError:
-        "No pudimos cargar tus suscripciones en este momento. Intenta recargar la página.",
+      loadError: mapSubscriptionDatabaseError("load", subscriptionsRes.error),
+      stationsLoadError,
     };
   }
 
@@ -67,7 +91,6 @@ export async function getUserSubscriptionsOverview(
     station: sub.station_id ? (stationById.get(sub.station_id) ?? null) : null,
   }));
 
-  const now = new Date();
   const activeSubscription =
     subscriptions.find((sub) => isSubscriptionCurrentlyActive(sub, now)) ?? null;
   const pendingSubscription =
@@ -79,6 +102,7 @@ export async function getUserSubscriptionsOverview(
     subscriptions,
     ownedStations,
     loadError: null,
+    stationsLoadError,
   };
 }
 
@@ -105,11 +129,12 @@ export async function getSuperAdminSubscriptionsSummary(
   ]);
 
   if (countRes.error || recentRes.error) {
+    const dbError = countRes.error ?? recentRes.error;
+    logSupabaseSubscriptionError("getSuperAdminSubscriptionsSummary", dbError);
     return {
       totalCount: 0,
       recentSubscriptions: [],
-      loadError:
-        "No se pudo consultar el resumen global de suscripciones.",
+      loadError: mapSubscriptionDatabaseError("load", dbError),
     };
   }
 

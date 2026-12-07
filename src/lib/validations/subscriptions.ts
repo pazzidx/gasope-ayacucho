@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { SUBSCRIPTION_PLAN_ORDER } from "@/lib/subscriptions/plans";
+import {
+  APPROVED_STATION_REQUIRED_MESSAGE,
+  SUBSCRIPTION_PLAN_ORDER,
+  getSubscriptionPlanConfig,
+} from "@/lib/subscriptions/plans";
 
 export const subscriptionPlanSchema = z.enum(
   SUBSCRIPTION_PLAN_ORDER as [
@@ -14,7 +18,7 @@ export const subscriptionPlanSchema = z.enum(
   }
 );
 
-export const createSubscriptionRequestSchema = z.object({
+export const createSubscriptionRequestSchema = z.strictObject({
   plan: subscriptionPlanSchema,
   stationId: z
     .union([
@@ -24,7 +28,10 @@ export const createSubscriptionRequestSchema = z.object({
     ])
     .optional()
     .transform((value) => (value ? value : null)),
-});
+}).refine(
+  ({ plan, stationId }) => !getSubscriptionPlanConfig(plan).isPaid || stationId !== null,
+  { path: ["stationId"], message: APPROVED_STATION_REQUIRED_MESSAGE }
+);
 
 export type CreateSubscriptionRequestValues = z.infer<
   typeof createSubscriptionRequestSchema

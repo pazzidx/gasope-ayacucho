@@ -11,6 +11,7 @@ const ts = require("typescript");
 let tempOutDir = "";
 let plans;
 let validations;
+let errors;
 
 function compileProjectModule(relativeSourcePath, outFileName, replacements = []) {
   const sourcePath = path.resolve(process.cwd(), relativeSourcePath);
@@ -38,6 +39,7 @@ before(() => {
   tempOutDir = fs.mkdtempSync(path.join(os.tmpdir(), "gasope-hu03-tests-"));
 
   plans = compileProjectModule("src/lib/subscriptions/plans.ts", "plans.cjs");
+  errors = compileProjectModule("src/lib/subscriptions/errors.ts", "errors.cjs");
   validations = compileProjectModule(
     "src/lib/validations/subscriptions.ts",
     "validations.cjs",
@@ -91,16 +93,6 @@ describe("HU-03 — Catálogo centralizado de planes y precios", () => {
 });
 
 describe("HU-03 / Coordinación HU-12 — Vigencia y cálculo de fechas", () => {
-  test("al registrar solicitud en HU-03, ends_at es null tanto en GRATUITO como en PENDIENTE", () => {
-    const requestedAt = new Date("2026-06-15T12:00:00.000Z");
-
-    for (const plan of plans.SUBSCRIPTION_PLAN_ORDER) {
-      const period = plans.buildInitialSubscriptionPeriod(plan, requestedAt);
-      assert.equal(period.startsAtIso, "2026-06-15T12:00:00.000Z");
-      assert.equal(period.endsAtIso, null);
-    }
-  });
-
   test("al aprobar en HU-12, calcula 1 mes calendario exacto para planes pagados", () => {
     const freeApproved = plans.calculateApprovedSubscriptionPeriod(
       "GRATUITO",
@@ -163,14 +155,25 @@ describe("HU-03 / Coordinación HU-12 — Vigencia y cálculo de fechas", () => 
 });
 
 describe("HU-03 — Validación Zod de solicitudes", () => {
-  test("acepta planes válidos y normaliza stationId vacío a null", () => {
+  test("acepta el plan Gratuito y normaliza stationId vacío a null", () => {
     const parsed = validations.createSubscriptionRequestSchema.safeParse({
-      plan: "PRO",
+      plan: "GRATUITO",
       stationId: "",
     });
     assert.equal(parsed.success, true);
-    assert.equal(parsed.data.plan, "PRO");
+    assert.equal(parsed.data.plan, "GRATUITO");
     assert.equal(parsed.data.stationId, null);
+  });
+
+  test("exige una estación para cada plan de pago", () => {
+    for (const plan of ["BASICO", "PRO", "CORPORATIVO"]) {
+      for (const stationId of [undefined, "", null]) {
+        const result = validations.createSubscriptionRequestSchema.safeParse({ plan, stationId });
+        assert.equal(result.success, false);
+        assert.deepEqual(result.error.issues[0].path, ["stationId"]);
+        assert.equal(result.error.issues[0].message, plans.APPROVED_STATION_REQUIRED_MESSAGE);
+      }
+    }
   });
 
   test("acepta UUID válido en stationId", () => {
@@ -196,6 +199,18 @@ describe("HU-03 — Validación Zod de solicitudes", () => {
     });
     assert.equal(badUuid.success, false);
   });
+
+  test("rechaza campos que se determinan en el servidor o en PostgreSQL", () => {
+    for (const extra of [
+      { role: "ADMIN_GRIFO" }, { userRole: "ADMIN_GRIFO" },
+      { user_id: "otra-cuenta" }, { price_pen: 0 }, { status: "ACTIVA" },
+      { starts_at: "2026-06-15" }, { ends_at: "2026-07-15" },
+    ]) {
+      assert.equal(validations.createSubscriptionRequestSchema.safeParse({
+        plan: "PRO", stationId: null, ...extra,
+      }).success, false);
+    }
+  });
 });
 
 describe("HU-03 — Reglas de negocio y prevención de duplicados", () => {
@@ -203,16 +218,22 @@ describe("HU-03 — Reglas de negocio y prevención de duplicados", () => {
   const stationB = "550e8400-e29b-41d4-a716-446655440002";
   const now = new Date("2026-06-15T12:00:00.000Z");
 
-  test("impide que CONDUCTOR vincule una estación propia", () => {
-    const result = plans.evaluateSubscriptionEligibility({
-      existingSubscriptions: [],
-      targetPlan: "BASICO",
-      stationId: stationA,
-      userRole: "CONDUCTOR",
-      now,
-    });
-    assert.equal(result.allowed, false);
-    assert.equal(result.fieldError, "stationId");
+  for (const role of ["CONDUCTOR", "SUPER_ADMIN", "ADMIN_GRIFO"]) {
+    for (const targetPlan of ["GRATUITO", "BASICO", "PRO", "CORPORATIVO"]) {
+      test(`evalúa ${targetPlan} para ${role} con y sin estación`, () => {
+        assert.equal(plans.canRequestSubscriptionPlan(role), role === "ADMIN_GRIFO");
+        for (const stationId of [null, stationA]) {
+          const result = plans.evaluateSubscriptionEligibility({
+            existingSubscriptions: [], targetPlan, stationId, userRole: role, now,
+          });
+          assert.equal(result.allowed, role === "ADMIN_GRIFO" && (targetPlan === "GRATUITO" || stationId !== null));
+        }
+      });
+    }
+  }
+
+  test("bloquea la contratación cuando no hay rol verificado", () => {
+    assert.equal(plans.canRequestSubscriptionPlan(null), false);
   });
 
   test("impide duplicar el mismo plan ACTIVA en el mismo alcance", () => {
@@ -222,10 +243,11 @@ describe("HU-03 — Reglas de negocio y prevención de duplicados", () => {
       ],
       targetPlan: "GRATUITO",
       stationId: null,
-      userRole: "CONDUCTOR",
+      userRole: "ADMIN_GRIFO",
       now,
     });
     assert.equal(result.allowed, false);
+    assert.match(result.reason, /ya cuentas/i);
   });
 
   test("impide activar GRATUITO en paralelo si existe un plan pago ACTIVA vigente en ese alcance", () => {
@@ -288,5 +310,59 @@ describe("HU-03 — Reglas de negocio y prevención de duplicados", () => {
       now,
     });
     assert.equal(result.allowed, true);
+  });
+});
+
+describe("HU-03 — Mapeo de errores de Supabase (diferenciación error vs vacío)", () => {
+  test("registra el código y el permiso faltante en texto sin incluir el detalle de la fila", (t) => {
+    const log = t.mock.method(console, "error", () => {});
+    errors.logSupabaseSubscriptionError("history", {
+      code: "42501",
+      message: "permission denied for table subscriptions",
+      hint: "Grant the required privileges to the current role with: GRANT SELECT ON public.subscriptions TO authenticated;",
+      details: "Detalle privado de la fila",
+    }, 403);
+
+    const [line] = log.mock.calls[0].arguments;
+    assert.match(line, /^\[GASOPE\]\[subscriptions\] /);
+    assert.deepEqual(JSON.parse(line.slice(line.indexOf("{"))), {
+      operation: "history",
+      status: 403,
+      code: "42501",
+      permissionTarget: "permission denied for table subscriptions",
+      missingGrant: "GRANT SELECT ON public.subscriptions TO authenticated",
+    });
+  });
+
+  test("explica un rechazo de acceso sin publicar detalles de PostgreSQL", () => {
+    const msg = errors.mapSubscriptionDatabaseError("load", {
+      code: "42501",
+      message: "permission denied for table subscriptions",
+    });
+    assert.match(msg, /rechazó el acceso a las suscripciones/i);
+    assert.doesNotMatch(msg, /42501|GRANT|RLS|public\./i);
+  });
+
+  test("clasifica error 42P01 / PGRST205 (tabla faltante) y 23505 (duplicado)", () => {
+    const missing = errors.mapSubscriptionDatabaseError("verify", {
+      code: "PGRST205",
+      message: "Could not find the table in the schema cache",
+    });
+    assert.match(missing, /no se encuentra disponible/i);
+
+    const dup = errors.mapSubscriptionDatabaseError("insert", {
+      code: "23505",
+      message: "duplicate key value violates unique constraint",
+    });
+    assert.match(dup, /Ya existe una suscripción activa o pendiente/i);
+  });
+
+  test("atribuye el fallo de columnas a estaciones cuando falla esa consulta", () => {
+    const message = errors.mapSubscriptionDatabaseError("stations", {
+      code: "42703",
+      message: "column gas_stations.ruc does not exist",
+    });
+    assert.match(message, /consulta de estaciones no se encuentra disponible/i);
+    assert.doesNotMatch(message, /gas_stations|suscripciones/i);
   });
 });

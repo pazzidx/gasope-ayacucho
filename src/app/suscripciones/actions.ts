@@ -2,9 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getAuthenticatedSession } from "@/lib/auth/session";
+import { getSubscriptionSession } from "@/lib/subscriptions/session";
 import {
-  buildInitialSubscriptionPeriod,
+  logSupabaseSubscriptionError,
+  mapSubscriptionDatabaseError,
+} from "@/lib/subscriptions/errors";
+import {
+  APPROVED_STATION_REQUIRED_MESSAGE,
+  canRequestSubscriptionPlan,
   evaluateSubscriptionEligibility,
   getInitialSubscriptionStatus,
   getSubscriptionPlanConfig,
@@ -23,7 +28,7 @@ export async function requestSubscriptionPlanAction(input: {
   plan: string;
   stationId?: string | null;
 }): Promise<RequestSubscriptionResult> {
-  const session = await getAuthenticatedSession();
+  const session = await getSubscriptionSession();
 
   if (!session) {
     return {
@@ -33,10 +38,21 @@ export async function requestSubscriptionPlanAction(input: {
     };
   }
 
-  const parsed = createSubscriptionRequestSchema.safeParse({
-    plan: input.plan,
-    stationId: input.stationId ?? null,
-  });
+  if (!session.role) {
+    return {
+      success: false,
+      message: "No pudimos verificar el rol de tu cuenta. Intenta recargar la página.",
+    };
+  }
+
+  if (!canRequestSubscriptionPlan(session.role)) {
+    return {
+      success: false,
+      message: "Los planes están disponibles para cuentas de administrador de grifo.",
+    };
+  }
+
+  const parsed = createSubscriptionRequestSchema.safeParse(input);
 
   if (!parsed.success) {
     const fieldErrors: RequestSubscriptionResult["fieldErrors"] = {};
@@ -51,7 +67,7 @@ export async function requestSubscriptionPlanAction(input: {
 
     return {
       success: false,
-      message: "Verifica los datos seleccionados antes de enviar la solicitud.",
+      message: fieldErrors.stationId ?? "Verifica los datos seleccionados antes de enviar la solicitud.",
       fieldErrors,
     };
   }
@@ -61,29 +77,26 @@ export async function requestSubscriptionPlanAction(input: {
   const supabase = await createClient();
 
   if (stationId !== null) {
-    if (session.role !== "ADMIN_GRIFO") {
-      return {
-        success: false,
-        message:
-          "Solo los usuarios con rol Administrador de Grifo pueden vincular una estación propia.",
-        fieldErrors: {
-          stationId: "Tu cuenta no tiene permisos para vincular estaciones.",
-        },
-      };
-    }
-
     const { data: ownedStation, error: stationError } = await supabase
       .from("gas_stations")
-      .select("id")
+      .select("status")
       .eq("id", stationId)
       .eq("owner_id", session.userId)
       .maybeSingle();
 
     if (stationError) {
+      logSupabaseSubscriptionError("requestSubscriptionPlanAction.station", stationError);
       return {
         success: false,
-        message:
-          "No pudimos validar la propiedad de la estación. Inténtalo nuevamente.",
+        message: mapSubscriptionDatabaseError("stations", stationError),
+      };
+    }
+
+    if (planConfig.isPaid && ownedStation?.status !== "APROBADO") {
+      return {
+        success: false,
+        message: APPROVED_STATION_REQUIRED_MESSAGE,
+        fieldErrors: { stationId: APPROVED_STATION_REQUIRED_MESSAGE },
       };
     }
 
@@ -107,10 +120,10 @@ export async function requestSubscriptionPlanAction(input: {
     .order("created_at", { ascending: false });
 
   if (existingError) {
+    logSupabaseSubscriptionError("requestSubscriptionPlanAction.existing", existingError);
     return {
       success: false,
-      message:
-        "No pudimos verificar el estado actual de tus suscripciones. Inténtalo nuevamente.",
+      message: mapSubscriptionDatabaseError("verify", existingError),
     };
   }
 
@@ -135,7 +148,6 @@ export async function requestSubscriptionPlanAction(input: {
     };
   }
 
-  const { startsAtIso, endsAtIso } = buildInitialSubscriptionPeriod(plan, now);
   const initialStatus = getInitialSubscriptionStatus(plan);
 
   const { data: insertedSubscription, error: insertError } = await supabase
@@ -146,17 +158,15 @@ export async function requestSubscriptionPlanAction(input: {
       plan,
       price_pen: planConfig.pricePen,
       status: initialStatus,
-      starts_at: startsAtIso,
-      ends_at: endsAtIso,
     })
     .select("*")
     .single();
 
   if (insertError || !insertedSubscription) {
+    logSupabaseSubscriptionError("requestSubscriptionPlanAction.insert", insertError);
     return {
       success: false,
-      message:
-        "No se pudo registrar la solicitud de suscripción. Inténtalo nuevamente.",
+      message: mapSubscriptionDatabaseError("insert", insertError),
     };
   }
 
@@ -167,7 +177,7 @@ export async function requestSubscriptionPlanAction(input: {
   const successMessage =
     initialStatus === "ACTIVA"
       ? `${planConfig.name} activado correctamente en tu cuenta.`
-      : `Solicitud para el ${planConfig.name} registrada como PENDIENTE. Su vigencia de 1 mes iniciará cuando el Super Administrador la apruebe.`;
+      : `Registramos tu solicitud para el ${planConfig.name}. El mes de vigencia empieza cuando la apruebe el equipo.`;
 
   return {
     success: true,

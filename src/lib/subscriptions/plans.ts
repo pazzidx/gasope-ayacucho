@@ -36,6 +36,9 @@ export const SUBSCRIPTION_PLAN_ORDER: readonly SubscriptionPlan[] = [
   "CORPORATIVO",
 ] as const;
 
+export const APPROVED_STATION_REQUIRED_MESSAGE =
+  "Para solicitar un plan de pago, necesitas tener un grifo aprobado";
+
 /**
  * Catálogo centralizado de planes y precios provisionales del MVP.
  * Toda lógica de UI y validación de servidor debe consumir exclusivamente esta fuente
@@ -52,28 +55,24 @@ export const SUBSCRIPTION_PLANS: Record<
   GRATUITO: {
     plan: "GRATUITO",
     name: "Plan Gratuito",
-    tagline: "Registro inicial en la plataforma y consulta de tu suscripción vigente.",
+    tagline: "Empieza a usar tu cuenta de grifo sin costo mensual.",
     pricePen: 0.0,
     billingCycleLabel: "Sin costo mensual",
     durationLabel: "Sin vencimiento",
     isPaid: false,
     recommended: false,
-    targetAudience: "Conductores y grifos en evaluación",
+    targetAudience: "Grifos que empiezan en GASOPE",
     benefits: [
       {
-        label: "Cuenta multirol verificada y gestión básica de perfil en Huamanga.",
+        label: "Activa el plan para tu cuenta de grifo y consulta su estado.",
         availability: "DISPONIBLE",
       },
       {
-        label: "Consulta de precios en tiempo real, mapa OSRM y calculadora de ahorro.",
-        availability: "PROXIMAMENTE",
+        label: "Vincula el plan a una estación registrada a tu nombre.",
+        availability: "DISPONIBLE",
       },
       {
-        label: "Confirmación comunitaria de precios en surtidor (regla anti-spam 6h).",
-        availability: "PROXIMAMENTE",
-      },
-      {
-        label: "Registro inicial de estación para validación RUC por administración.",
+        label: "Solicita la revisión del registro de tu estación.",
         availability: "PROXIMAMENTE",
       },
     ],
@@ -83,26 +82,26 @@ export const SUBSCRIPTION_PLANS: Record<
     name: "Plan Básico",
     tagline: "Operación esencial proyectada para estaciones de servicio individuales.",
     pricePen: 10.0,
-    billingCycleLabel: "por mes (provisional MVP)",
+    billingCycleLabel: "por mes",
     durationLabel: "1 mes calendario desde aprobación",
     isPaid: true,
     recommended: false,
     targetAudience: "Grifos individuales",
     benefits: [
       {
-        label: "Vinculación de solicitud comercial a una estación propia del titular.",
+        label: "Solicita el plan para una estación propia y aprobada",
         availability: "DISPONIBLE",
       },
       {
-        label: "Actualización en vivo de precios y stock para 1 estación aprobada.",
+        label: "Actualiza precios y disponibilidad de una estación aprobada.",
         availability: "PROXIMAMENTE",
       },
       {
-        label: "Gestión de servicios del grifo (Yape/Plin, minimarket, aire, lavado).",
+        label: "Muestra los servicios y medios de pago que ofrece tu grifo.",
         availability: "PROXIMAMENTE",
       },
       {
-        label: "Elegibilidad para Sello Grifo Transparente y cartel QR en surtidor.",
+        label: "Muestra el Sello Grifo Transparente y su código QR en surtidor.",
         availability: "PROXIMAMENTE",
       },
     ],
@@ -112,26 +111,26 @@ export const SUBSCRIPTION_PLANS: Record<
     name: "Plan Pro",
     tagline: "Mayor visibilidad comercial proyectada y captación en ruta.",
     pricePen: 21.0,
-    billingCycleLabel: "por mes (provisional MVP)",
+    billingCycleLabel: "por mes",
     durationLabel: "1 mes calendario desde aprobación",
     isPaid: true,
     recommended: true,
-    targetAudience: "Estaciones de alta rotación y usuarios avanzados",
+    targetAudience: "Grifos que buscan atraer más clientes",
     benefits: [
       {
-        label: "Todo lo incluido en el Plan Básico y prioridad de revisión comercial.",
+        label: "Consulta el estado de tu solicitud y tu historial.",
         availability: "DISPONIBLE",
       },
       {
-        label: "Posicionamiento destacado en comparador por distrito de Huamanga.",
+        label: "Destaca tu grifo en el comparador de tu distrito.",
         availability: "PROXIMAMENTE",
       },
       {
-        label: "Publicación prioritaria de Ofertas Flash con vigencia temporal.",
+        label: "Publica ofertas por tiempo limitado.",
         availability: "PROXIMAMENTE",
       },
       {
-        label: "Resumen de confirmaciones comunitarias e historial de tarifas.",
+        label: "Consulta las confirmaciones de precios de tus clientes.",
         availability: "PROXIMAMENTE",
       },
     ],
@@ -139,20 +138,20 @@ export const SUBSCRIPTION_PLANS: Record<
   CORPORATIVO: {
     plan: "CORPORATIVO",
     name: "Plan Corporativo",
-    tagline: "Cobertura multiestación proyectada para cadenas en Ayacucho.",
+    tagline: "Herramientas comerciales para tu estación en Ayacucho.",
     pricePen: 39.0,
-    billingCycleLabel: "por mes (provisional MVP)",
+    billingCycleLabel: "por mes",
     durationLabel: "1 mes calendario desde aprobación",
     isPaid: true,
     recommended: false,
-    targetAudience: "Redes y grupos empresariales de grifos",
+    targetAudience: "Grifos que buscan ampliar su presencia comercial",
     benefits: [
       {
-        label: "Gestión de suscripciones vinculadas a múltiples estaciones propias.",
+        label: "Solicita el plan para una estación propia aprobada.",
         availability: "DISPONIBLE",
       },
       {
-        label: "Cobertura multiestación en los 5 distritos metropolitanos.",
+        label: "Consulta un resumen de la actividad comercial de tu estación.",
         availability: "PROXIMAMENTE",
       },
       {
@@ -171,6 +170,12 @@ export function getSubscriptionPlanConfig(
   plan: SubscriptionPlan
 ): SubscriptionPlanDefinition {
   return SUBSCRIPTION_PLANS[plan];
+}
+
+export function canRequestSubscriptionPlan(
+  role: UserRole | null | undefined
+): role is "ADMIN_GRIFO" {
+  return role === "ADMIN_GRIFO";
 }
 
 export function formatPen(amount: number): string {
@@ -195,22 +200,6 @@ export function addExactCalendarMonths(baseDate: Date, months: number): Date {
 
   result.setUTCDate(Math.min(originalDay, lastDayOfTargetMonth));
   return result;
-}
-
-/**
- * Calcula las fechas iniciales al registrar una suscripción en HU-03:
- * - GRATUITO inicia como ACTIVA con ends_at = null (sin vencimiento).
- * - Planes pagados inician como PENDIENTE con ends_at = null; su vigencia definitiva
- *   de 1 mes calendario comenzará únicamente cuando SUPER_ADMIN apruebe la solicitud en HU-12.
- */
-export function buildInitialSubscriptionPeriod(
-  _plan: SubscriptionPlan,
-  requestedAt: Date = new Date()
-): { startsAtIso: string; endsAtIso: string | null } {
-  return {
-    startsAtIso: requestedAt.toISOString(),
-    endsAtIso: null,
-  };
 }
 
 /**
@@ -286,16 +275,23 @@ export function evaluateSubscriptionEligibility({
   userRole,
   now = new Date(),
 }: SubscriptionEligibilityInput): SubscriptionEligibilityResult {
-  if (stationId !== null && userRole !== "ADMIN_GRIFO") {
+  if (!canRequestSubscriptionPlan(userRole)) {
     return {
       allowed: false,
-      fieldError: "stationId",
       reason:
-        "Solo los usuarios con rol Administrador de Grifo pueden vincular una estación propia.",
+        "Los planes están disponibles para cuentas de administrador de grifo.",
     };
   }
 
   const planConfig = getSubscriptionPlanConfig(targetPlan);
+  if (planConfig.isPaid && stationId === null) {
+    return {
+      allowed: false,
+      reason: APPROVED_STATION_REQUIRED_MESSAGE,
+      fieldError: "stationId",
+    };
+  }
+
   const activeSubscriptions = existingSubscriptions.filter((sub) =>
     isSubscriptionCurrentlyActive(sub, now)
   );
@@ -355,26 +351,26 @@ export function getSubscriptionStatusMeta(status: SubscriptionStatus): {
   switch (status) {
     case "ACTIVA":
       return {
-        label: "ACTIVA",
+        label: "Activa",
         description: "Suscripción vigente en la plataforma.",
         badgeClasses: "border-emerald-200 bg-emerald-50 text-emerald-800",
       };
     case "PENDIENTE":
       return {
-        label: "PENDIENTE",
+        label: "En revisión",
         description: "En espera de aprobación por el Super Administrador.",
         badgeClasses: "border-amber-200 bg-amber-50 text-amber-900",
       };
     case "CANCELADA":
       return {
-        label: "CANCELADA",
+        label: "Cancelada",
         description: "Suscripción cancelada.",
         badgeClasses: "border-rose-200 bg-rose-50 text-rose-800",
       };
     case "VENCIDA":
     default:
       return {
-        label: "VENCIDA",
+        label: "Vencida",
         description: "El periodo de vigencia ha finalizado.",
         badgeClasses: "border-slate-300 bg-slate-100 text-slate-700",
       };

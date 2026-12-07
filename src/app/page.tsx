@@ -68,7 +68,7 @@ async function NavbarActions() {
           className="hidden items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:inline-flex"
         >
           <Crown className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
-          <span>Planes</span>
+          <span>Planes para grifos</span>
         </Link>
         <Link
           href="/login"
@@ -174,7 +174,7 @@ async function MainSessionArea() {
                   className="inline-flex items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-3.5 text-sm font-semibold text-amber-950 shadow-xs transition hover:bg-amber-100/80 sm:hidden"
                 >
                   <Crown className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
-                  <span>Ver planes</span>
+                  <span>Planes para grifos</span>
                 </Link>
               </div>
             </div>
@@ -372,13 +372,15 @@ async function MainSessionArea() {
                 <UserCircle2 className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
                 <span>Mi perfil y permisos</span>
               </Link>
-              <Link
-                href="/suscripciones"
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-sm font-semibold text-amber-950 shadow-2xs transition hover:bg-amber-100/70"
-              >
-                <Crown className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
-                <span>Planes de suscripción</span>
-              </Link>
+              {session.role === "SUPER_ADMIN" && (
+                <Link
+                  href="/suscripciones"
+                  className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-sm font-semibold text-amber-950 shadow-2xs transition hover:bg-amber-100/70"
+                >
+                  <Crown className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
+                  <span>Supervisar suscripciones</span>
+                </Link>
+              )}
             </div>
           </div>
         </div>

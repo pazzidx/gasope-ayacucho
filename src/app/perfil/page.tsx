@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Crown,
   Fuel,
   Lock,
   MapPin,
@@ -79,13 +78,6 @@ async function PerfilContent() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <Link
-              href="/suscripciones"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-semibold text-amber-950 transition hover:bg-amber-100/70 sm:text-sm"
-            >
-              <Crown className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
-              <span className="hidden sm:inline">Planes</span>
-            </Link>
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:text-sm"

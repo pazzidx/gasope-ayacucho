@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,8 +12,8 @@ import {
   UserCircle2,
   UserPlus,
 } from "lucide-react";
-import { getAuthenticatedSession } from "@/lib/auth/session";
 import { getRedirectPathByRole, getRoleLabel } from "@/lib/auth/roles";
+import { getSubscriptionSession } from "@/lib/subscriptions/session";
 import {
   formatPen,
   formatSubscriptionDate,
@@ -26,25 +27,32 @@ import { SignOutButton } from "@/components/auth/SignOutButton";
 import { SubscriptionPlansManager } from "@/components/subscriptions/SubscriptionPlansManager";
 
 async function SuscripcionesContent() {
-  const session = await getAuthenticatedSession();
+  await connection();
+  const requestNow = new Date();
+  const serverNowIso = requestNow.toISOString();
 
-  const overview = session
-    ? await getUserSubscriptionsOverview(session.userId)
+  const session = await getSubscriptionSession();
+  const isDriver = session?.role === "CONDUCTOR";
+  const isSupervisor = session?.role === "SUPER_ADMIN";
+
+  const overview = session && !isSupervisor
+    ? await getUserSubscriptionsOverview(session.userId, session.role, requestNow)
     : {
         activeSubscription: null,
         pendingSubscription: null,
         subscriptions: [],
         ownedStations: [],
         loadError: null,
+        stationsLoadError: null,
       };
 
   const superAdminSummary =
-    session?.role === "SUPER_ADMIN"
-      ? await getSuperAdminSubscriptionsSummary(session.role)
+    isSupervisor
+      ? await getSuperAdminSubscriptionsSummary("SUPER_ADMIN")
       : null;
 
-  const panelPath = session ? getRedirectPathByRole(session.role) : "/";
-  const showPanelButton = session !== null && session.role !== "CONDUCTOR";
+  const panelPath = session?.role ? getRedirectPathByRole(session.role) : "/";
+  const showPanelButton = session?.role && session.role !== "CONDUCTOR";
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
@@ -127,26 +135,45 @@ async function SuscripcionesContent() {
                 <span>Suscripciones GASOPE Ayacucho</span>
               </span>
               <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
-                Planes para estaciones y usuarios en Huamanga
+                {isDriver
+                  ? "Tu acceso a GASOPE es gratuito"
+                  : isSupervisor
+                    ? "Supervisión de suscripciones"
+                    : "Planes para grifos de Huamanga"}
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-slate-600">
-                Compara los beneficios de los planes{" "}
-                <strong>GRATUITO</strong>, <strong>BASICO</strong>,{" "}
-                <strong>PRO</strong> y <strong>CORPORATIVO</strong>, consulta la
-                vigencia de tu plan activo y registra tu solicitud directamente en
-                la plataforma.
+                {isDriver
+                  ? "Como conductor puedes consultar y comparar precios, ver rutas y promociones, y confirmar precios a medida que esas funciones estén disponibles. Tu cuenta no necesita un plan."
+                  : isSupervisor
+                    ? "Consulta las solicitudes de los grifos y su estado."
+                    : "Compara las opciones para tu grifo y consulta qué beneficios están disponibles."}
               </p>
+              {isDriver && (
+                <Link
+                  href="/"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0F766E] px-4 text-sm font-semibold text-white hover:bg-[#115E59]"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Volver al inicio
+                </Link>
+              )}
             </div>
 
             {session && (
               <div className="rounded-2xl border border-[#E2E8F0] bg-white/90 px-4 py-3 text-xs text-slate-600 sm:max-w-xs">
                 <p className="font-bold text-[#0F172A]">{session.fullName}</p>
-                <p className="mt-0.5">
-                  Rol:{" "}
-                  <span className="font-semibold text-[#0F766E]">
-                    {getRoleLabel(session.role)}
-                  </span>
-                </p>
+                {session.role ? (
+                  <p className="mt-0.5">
+                    Rol:{" "}
+                    <span className="font-semibold text-[#0F766E]">
+                      {getRoleLabel(session.role)}
+                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-0.5 text-rose-800" role="alert">
+                    No pudimos verificar el rol de tu cuenta. Recarga la página para volver a intentar.
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -155,9 +182,11 @@ async function SuscripcionesContent() {
         <SubscriptionPlansManager
           isAuthenticated={Boolean(session)}
           userRole={session?.role ?? null}
+          serverNowIso={serverNowIso}
           initialSubscriptions={overview.subscriptions}
           ownedStations={overview.ownedStations}
           loadError={overview.loadError}
+          stationsLoadError={overview.stationsLoadError}
         />
 
         {superAdminSummary && (
@@ -170,16 +199,17 @@ async function SuscripcionesContent() {
                 />
                 <div>
                   <h2 className="text-base font-bold text-[#0F172A]">
-                    Visibilidad Global RLS (Solo SUPER_ADMIN)
+                    Suscripciones de la plataforma
                   </h2>
                   <p className="text-xs text-slate-600">
-                    Las políticas RLS permiten únicamente al Super Administrador
-                    consultar suscripciones de otros usuarios.
+                    Revisa las suscripciones más recientes.
                   </p>
                 </div>
               </div>
               <span className="w-fit rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-800">
-                {superAdminSummary.totalCount} registros en plataforma
+                {superAdminSummary.loadError
+                  ? "Error de consulta"
+                  : `${superAdminSummary.totalCount} registros en plataforma`}
               </span>
             </div>
 
@@ -204,12 +234,10 @@ async function SuscripcionesContent() {
                         <p className="font-bold text-[#0F172A]">
                           {sub.plan} · {formatPen(sub.price_pen)}
                         </p>
-                        <p className="truncate font-mono text-[11px] text-slate-500">
-                          Usuario: {sub.user_id}
-                        </p>
                         <p className="text-[11px] text-slate-500">
-                          {formatSubscriptionDate(sub.starts_at)} —{" "}
-                          {formatSubscriptionDate(sub.ends_at, sub.status)}
+                          {sub.status === "PENDIENTE"
+                            ? `Solicitud del ${formatSubscriptionDate(sub.created_at)}`
+                            : `${formatSubscriptionDate(sub.starts_at)} — ${formatSubscriptionDate(sub.ends_at, sub.status)}`}
                         </p>
                       </div>
                       <span

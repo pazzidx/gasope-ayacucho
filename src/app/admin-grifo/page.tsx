@@ -49,6 +49,18 @@ async function AdminGrifoContent() {
       panelSubtitle="Tu sesión como ADMIN_GRIFO está verificada y restringida únicamente a tus estaciones asignadas."
       accentRole="ADMIN_GRIFO"
       highlights={ADMIN_GRIFO_HIGHLIGHTS}
+      navLinks={[
+        {
+          href: "/admin-grifo",
+          label: "Mis Estaciones",
+          active: true,
+        },
+        {
+          href: "/suscripciones",
+          label: "Planes de Suscripción",
+          active: false,
+        },
+      ]}
     >
       <OwnerStationsManager initialStations={ownerStations} />
     </RoleDashboardShell>

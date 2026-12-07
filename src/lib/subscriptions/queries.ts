@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { isSubscriptionCurrentlyActive } from "@/lib/subscriptions/plans";
-import type { GasStationRow, SubscriptionRow } from "@/types/database";
+import type { GasStationRow, SubscriptionRow, UserRole } from "@/types/database";
 
 export type SubscriptionStationInfo = Pick<
   GasStationRow,
@@ -82,7 +82,17 @@ export async function getUserSubscriptionsOverview(
   };
 }
 
-export async function getSuperAdminSubscriptionsSummary(): Promise<SuperAdminSubscriptionSummary> {
+export async function getSuperAdminSubscriptionsSummary(
+  callerRole: UserRole
+): Promise<SuperAdminSubscriptionSummary> {
+  if (callerRole !== "SUPER_ADMIN") {
+    return {
+      totalCount: 0,
+      recentSubscriptions: [],
+      loadError: "Acceso restringido exclusivamente a SUPER_ADMIN.",
+    };
+  }
+
   const supabase = await createClient();
 
   const [countRes, recentRes] = await Promise.all([

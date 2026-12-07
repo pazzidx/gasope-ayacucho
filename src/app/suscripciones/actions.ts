@@ -4,11 +4,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getAuthenticatedSession } from "@/lib/auth/session";
 import {
-  calculateSubscriptionPeriod,
-  formatSubscriptionDate,
+  buildInitialSubscriptionPeriod,
+  evaluateSubscriptionEligibility,
   getInitialSubscriptionStatus,
   getSubscriptionPlanConfig,
-  isSubscriptionCurrentlyActive,
 } from "@/lib/subscriptions/plans";
 import { createSubscriptionRequestSchema } from "@/lib/validations/subscriptions";
 import type { SubscriptionRow } from "@/types/database";
@@ -61,7 +60,6 @@ export async function requestSubscriptionPlanAction(input: {
   const planConfig = getSubscriptionPlanConfig(plan);
   const supabase = await createClient();
 
-  // Verificar propiedad del grifo si se solicita vincular una estación
   if (stationId !== null) {
     if (session.role !== "ADMIN_GRIFO") {
       return {
@@ -101,10 +99,9 @@ export async function requestSubscriptionPlanAction(input: {
     }
   }
 
-  // Consultar suscripciones vigentes o pendientes del usuario autenticado
   const { data: existingSubscriptions, error: existingError } = await supabase
     .from("subscriptions")
-    .select("*")
+    .select("plan, station_id, status, ends_at")
     .eq("user_id", session.userId)
     .in("status", ["ACTIVA", "PENDIENTE"])
     .order("created_at", { ascending: false });
@@ -118,54 +115,27 @@ export async function requestSubscriptionPlanAction(input: {
   }
 
   const now = new Date();
-  const activeSubscriptions = (existingSubscriptions ?? []).filter((sub) =>
-    isSubscriptionCurrentlyActive(sub, now)
-  );
-  const pendingSubscriptions = (existingSubscriptions ?? []).filter(
-    (sub) => sub.status === "PENDIENTE"
-  );
+  const eligibility = evaluateSubscriptionEligibility({
+    existingSubscriptions: existingSubscriptions ?? [],
+    targetPlan: plan,
+    stationId,
+    userRole: session.role,
+    now,
+  });
 
-  // Evitar duplicar una suscripción activa idéntica (mismo plan y misma estación)
-  const sameActive = activeSubscriptions.find(
-    (sub) => sub.plan === plan && (sub.station_id ?? null) === stationId
-  );
-
-  if (sameActive) {
-    const expiryInfo = sameActive.ends_at
-      ? ` vigente hasta el ${formatSubscriptionDate(sameActive.ends_at)}`
-      : "";
-    return {
-      success: false,
-      message: `Ya cuentas con el ${planConfig.name} activo${expiryInfo}.`,
-    };
-  }
-
-  // Evitar dejar dos planes ACTIVA en simultáneo cuando ya existe un plan pago vigente
-  const activePaidPlan = activeSubscriptions.find(
-    (sub) => sub.plan !== "GRATUITO"
-  );
-  if (plan === "GRATUITO" && activePaidPlan) {
+  if (!eligibility.allowed) {
     return {
       success: false,
       message:
-        "Ya cuentas con un plan de pago activo. Si deseas cancelarlo o cambiar al Plan Gratuito al término de tu periodo, coordínalo con el Super Administrador.",
+        eligibility.reason ??
+        "No es posible registrar esta solicitud en el estado actual.",
+      fieldErrors: eligibility.fieldError
+        ? { [eligibility.fieldError]: eligibility.reason }
+        : undefined,
     };
   }
 
-  // Evitar envíos duplicados de solicitudes pendientes idénticas
-  const samePending = pendingSubscriptions.find(
-    (sub) => sub.plan === plan && (sub.station_id ?? null) === stationId
-  );
-
-  if (samePending) {
-    return {
-      success: false,
-      message: `Ya tienes una solicitud pendiente para el ${planConfig.name}. Espera la validación del Super Administrador.`,
-    };
-  }
-
-  // Calcular fechas y precio exclusivamente en el servidor
-  const { startsAtIso, endsAtIso } = calculateSubscriptionPeriod(plan, now);
+  const { startsAtIso, endsAtIso } = buildInitialSubscriptionPeriod(plan, now);
   const initialStatus = getInitialSubscriptionStatus(plan);
 
   const { data: insertedSubscription, error: insertError } = await supabase
@@ -197,7 +167,7 @@ export async function requestSubscriptionPlanAction(input: {
   const successMessage =
     initialStatus === "ACTIVA"
       ? `${planConfig.name} activado correctamente en tu cuenta.`
-      : `Solicitud para el ${planConfig.name} registrada con estado PENDIENTE. Queda en espera de validación por el Super Administrador.`;
+      : `Solicitud para el ${planConfig.name} registrada como PENDIENTE. Su vigencia de 1 mes iniciará cuando el Super Administrador la apruebe.`;
 
   return {
     success: true,

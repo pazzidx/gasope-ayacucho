@@ -40,7 +40,7 @@ async function SuscripcionesContent() {
 
   const superAdminSummary =
     session?.role === "SUPER_ADMIN"
-      ? await getSuperAdminSubscriptionsSummary()
+      ? await getSuperAdminSubscriptionsSummary(session.role)
       : null;
 
   const panelPath = session ? getRedirectPathByRole(session.role) : "/";
@@ -209,7 +209,7 @@ async function SuscripcionesContent() {
                         </p>
                         <p className="text-[11px] text-slate-500">
                           {formatSubscriptionDate(sub.starts_at)} —{" "}
-                          {formatSubscriptionDate(sub.ends_at)}
+                          {formatSubscriptionDate(sub.ends_at, sub.status)}
                         </p>
                       </div>
                       <span

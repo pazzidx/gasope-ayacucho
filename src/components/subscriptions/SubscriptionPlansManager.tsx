@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   Crown,
+  Info,
   Loader2,
   ShieldCheck,
   Sparkles,
@@ -50,9 +51,11 @@ export function SubscriptionPlansManager({
   loadError,
 }: SubscriptionPlansManagerProps) {
   const router = useRouter();
+  const isSubmittingRef = useRef(false);
 
-  const [subscriptions, setSubscriptions] =
-    useState<SubscriptionWithStation[]>(initialSubscriptions);
+  const [optimisticSubscriptions, setOptimisticSubscriptions] = useState<
+    SubscriptionWithStation[]
+  >([]);
   const [selectedStationId, setSelectedStationId] = useState<string>("");
   const [confirmingPlan, setConfirmingPlan] = useState<SubscriptionPlan | null>(
     null
@@ -64,29 +67,57 @@ export function SubscriptionPlansManager({
     text: string;
   } | null>(null);
 
-  const normalizedStationId = selectedStationId || null;
+  const initialSubscriptionIds = new Set(
+    initialSubscriptions.map((sub) => sub.id)
+  );
+  const subscriptions: SubscriptionWithStation[] = [
+    ...optimisticSubscriptions.filter(
+      (sub) => !initialSubscriptionIds.has(sub.id)
+    ),
+    ...initialSubscriptions,
+  ];
+
+  const isStationOwnerRole = userRole === "ADMIN_GRIFO";
+  const normalizedStationId = isStationOwnerRole
+    ? selectedStationId || null
+    : null;
+
   const activeSubscription =
     subscriptions.find((sub) => isSubscriptionCurrentlyActive(sub)) ?? null;
   const pendingSubscription =
     subscriptions.find((sub) => sub.status === "PENDIENTE") ?? null;
 
-  const isStationOwnerRole = userRole === "ADMIN_GRIFO";
   const selectedStationObj =
     ownedStations.find((station) => station.id === normalizedStationId) ?? null;
 
+  const hasActivePaidInScope = subscriptions.some(
+    (sub) =>
+      sub.plan !== "GRATUITO" &&
+      (sub.station_id ?? null) === normalizedStationId &&
+      isSubscriptionCurrentlyActive(sub)
+  );
+
+  const pendingInScope =
+    subscriptions.find(
+      (sub) =>
+        sub.status === "PENDIENTE" &&
+        (sub.station_id ?? null) === normalizedStationId
+    ) ?? null;
+
   function openConfirmation(plan: SubscriptionPlan) {
+    if (isSubmittingRef.current) return;
     setFeedback(null);
     setStationError(null);
     setConfirmingPlan(plan);
   }
 
   function cancelConfirmation() {
-    if (isSubmitting) return;
+    if (isSubmittingRef.current) return;
     setConfirmingPlan(null);
   }
 
   async function handleConfirmRequest() {
-    if (!confirmingPlan || !isAuthenticated) return;
+    if (!confirmingPlan || !isAuthenticated || isSubmittingRef.current) return;
 
     setFeedback(null);
     setStationError(null);
@@ -112,6 +143,7 @@ export function SubscriptionPlansManager({
       return;
     }
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
       const result = await requestSubscriptionPlanAction({
@@ -129,19 +161,18 @@ export function SubscriptionPlansManager({
       }
 
       if (result.subscription) {
-        const linkedStation =
-          result.subscription.station_id
-            ? (ownedStations.find(
-                (st) => st.id === result.subscription?.station_id
-              ) ?? null)
-            : null;
+        const linkedStation = result.subscription.station_id
+          ? (ownedStations.find(
+              (st) => st.id === result.subscription?.station_id
+            ) ?? null)
+          : null;
 
         const createdWithStation: SubscriptionWithStation = {
           ...result.subscription,
           station: linkedStation,
         };
 
-        setSubscriptions((prev) => [createdWithStation, ...prev]);
+        setOptimisticSubscriptions((prev) => [createdWithStation, ...prev]);
       }
 
       setConfirmingPlan(null);
@@ -153,6 +184,7 @@ export function SubscriptionPlansManager({
         text: "Ocurrió un problema de conexión al registrar tu solicitud. Inténtalo nuevamente.",
       });
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   }
@@ -176,7 +208,6 @@ export function SubscriptionPlansManager({
         </div>
       )}
 
-      {/* Resumen de suscripción vigente y solicitud pendiente */}
       {isAuthenticated && (
         <section
           aria-label="Estado de mi suscripción"
@@ -231,28 +262,43 @@ export function SubscriptionPlansManager({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3">
                     <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      <Calendar className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+                      <Calendar
+                        className="h-3.5 w-3.5 text-[#0F766E]"
+                        aria-hidden="true"
+                      />
                       Fecha de inicio
                     </p>
                     <p className="mt-1 text-sm font-bold text-[#0F172A]">
-                      {formatSubscriptionDate(activeSubscription.starts_at)}
+                      {formatSubscriptionDate(
+                        activeSubscription.starts_at,
+                        activeSubscription.status
+                      )}
                     </p>
                   </div>
 
                   <div className="rounded-2xl border border-slate-100 bg-[#F8FAFC] p-3">
                     <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      <Clock className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
+                      <Clock
+                        className="h-3.5 w-3.5 text-[#F59E0B]"
+                        aria-hidden="true"
+                      />
                       Fecha de vencimiento
                     </p>
                     <p className="mt-1 text-sm font-bold text-[#0F172A]">
-                      {formatSubscriptionDate(activeSubscription.ends_at)}
+                      {formatSubscriptionDate(
+                        activeSubscription.ends_at,
+                        activeSubscription.status
+                      )}
                     </p>
                   </div>
                 </div>
 
                 {activeSubscription.station && (
                   <p className="flex items-center gap-2 rounded-xl border border-teal-100 bg-teal-50/60 px-3 py-2 text-xs font-medium text-[#0F766E]">
-                    <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Building2
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
                     <span>
                       Estación vinculada:{" "}
                       <strong>{activeSubscription.station.name}</strong> (
@@ -281,13 +327,16 @@ export function SubscriptionPlansManager({
                   Solicitudes en revisión
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+                  <ShieldCheck
+                    className="h-3.5 w-3.5 text-[#0F766E]"
+                    aria-hidden="true"
+                  />
                   RLS activo
                 </span>
               </div>
 
               {pendingSubscription ? (
-                <div className="mt-4 space-y-2.5 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+                <div className="mt-4 space-y-2 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-bold text-amber-950">
                       {getSubscriptionPlanConfig(pendingSubscription.plan).name}
@@ -299,9 +348,12 @@ export function SubscriptionPlansManager({
                   <p className="text-xs text-amber-900">
                     Tarifa referencial:{" "}
                     <strong>{formatPen(pendingSubscription.price_pen)}</strong>{" "}
-                    · Periodo proyectado:{" "}
-                    {formatSubscriptionDate(pendingSubscription.starts_at)} al{" "}
-                    {formatSubscriptionDate(pendingSubscription.ends_at)}.
+                    · Solicitado el{" "}
+                    {formatSubscriptionDate(
+                      pendingSubscription.starts_at,
+                      pendingSubscription.status
+                    )}
+                    .
                   </p>
                   {pendingSubscription.station && (
                     <p className="text-xs font-medium text-amber-900">
@@ -309,15 +361,16 @@ export function SubscriptionPlansManager({
                     </p>
                   )}
                   <p className="text-[11px] text-amber-800">
-                    La activación de planes pagados es validada por el Super
-                    Administrador antes de habilitar sus beneficios.
+                    Su vigencia definitiva de{" "}
+                    <strong>1 mes calendario</strong> iniciará únicamente cuando
+                    el Super Administrador apruebe la solicitud.
                   </p>
                 </div>
               ) : (
                 <div className="mt-4 rounded-2xl border border-slate-100 bg-[#F8FAFC] p-4 text-xs leading-relaxed text-slate-600">
                   No tienes solicitudes pendientes en este momento. Al elegir un
-                  plan de pago, se registrará como <strong>PENDIENTE</strong>{" "}
-                  hasta su validación por administración.
+                  plan de pago, se registrará como <strong>PENDIENTE</strong> y
+                  su vigencia comenzará desde su aprobación por administración.
                 </div>
               )}
             </div>
@@ -354,7 +407,6 @@ export function SubscriptionPlansManager({
         </div>
       )}
 
-      {/* Selector opcional de estación para ADMIN_GRIFO */}
       {isAuthenticated && isStationOwnerRole && (
         <section className="rounded-3xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -382,6 +434,7 @@ export function SubscriptionPlansManager({
                   onChange={(e) => {
                     setSelectedStationId(e.target.value);
                     setStationError(null);
+                    setConfirmingPlan(null);
                   }}
                   disabled={isSubmitting}
                   className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-teal-100"
@@ -403,7 +456,10 @@ export function SubscriptionPlansManager({
               </div>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
-                <Building2 className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                <Building2
+                  className="h-3.5 w-3.5 text-slate-400"
+                  aria-hidden="true"
+                />
                 <span>Aún no tienes estaciones vinculadas</span>
               </span>
             )}
@@ -411,7 +467,6 @@ export function SubscriptionPlansManager({
         </section>
       )}
 
-      {/* Panel de confirmación previo al registro */}
       {isAuthenticated && confirmingConfig && confirmingInitialStatus && (
         <section
           aria-label="Confirmar solicitud de plan"
@@ -432,7 +487,7 @@ export function SubscriptionPlansManager({
                 Estado inicial al registrar:{" "}
                 <strong className="font-mono">{confirmingInitialStatus}</strong>
                 {confirmingInitialStatus === "PENDIENTE"
-                  ? " (requiere activación del Super Administrador)."
+                  ? " (el mes de vigencia iniciará al ser aprobado por Super Administrador)."
                   : " (activación inmediata sin costo)."}
               </p>
               {isStationOwnerRole && (
@@ -484,7 +539,6 @@ export function SubscriptionPlansManager({
         </section>
       )}
 
-      {/* Comparativa de los 4 planes de subscription_plan */}
       <section aria-label="Comparativa de planes de suscripción">
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -502,6 +556,20 @@ export function SubscriptionPlansManager({
           </span>
         </div>
 
+        <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
+          <Info
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]"
+            aria-hidden="true"
+          />
+          <p>
+            Los beneficios marcados como{" "}
+            <strong className="text-[#0F172A]">Próximo módulo</strong>{" "}
+            corresponden a capacidades comerciales planificadas en el roadmap del
+            proyecto y se habilitarán progresivamente con sus respectivas
+            historias de usuario.
+          </p>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           {SUBSCRIPTION_PLAN_ORDER.map((planKey) => {
             const plan = SUBSCRIPTION_PLANS[planKey];
@@ -510,27 +578,23 @@ export function SubscriptionPlansManager({
               subscriptions.some(
                 (sub) =>
                   sub.plan === plan.plan &&
-                  (sub.station_id ?? null) ===
-                    (isStationOwnerRole ? normalizedStationId : null) &&
+                  (sub.station_id ?? null) === normalizedStationId &&
                   isSubscriptionCurrentlyActive(sub)
               );
 
             const isCurrentPending =
               isAuthenticated &&
-              subscriptions.some(
-                (sub) =>
-                  sub.plan === plan.plan &&
-                  (sub.station_id ?? null) ===
-                    (isStationOwnerRole ? normalizedStationId : null) &&
-                  sub.status === "PENDIENTE"
-              );
+              pendingInScope?.plan === plan.plan;
+
+            const isBlockedByOtherPending =
+              isAuthenticated &&
+              Boolean(pendingInScope) &&
+              pendingInScope?.plan !== plan.plan;
 
             const isPaidBlockedForFree =
               isAuthenticated &&
               plan.plan === "GRATUITO" &&
-              Boolean(
-                activeSubscription && activeSubscription.plan !== "GRATUITO"
-              );
+              hasActivePaidInScope;
 
             const isSelectedForConfirm = confirmingPlan === plan.plan;
 
@@ -556,7 +620,7 @@ export function SubscriptionPlansManager({
                       </span>
                     ) : (
                       <span className="text-[11px] font-medium text-slate-500">
-                        {plan.durationLabel}
+                        {plan.isPaid ? "1 mes al aprobar" : plan.durationLabel}
                       </span>
                     )}
                   </div>
@@ -587,12 +651,26 @@ export function SubscriptionPlansManager({
                     </p>
                     <ul className="space-y-2 text-xs leading-relaxed text-slate-700">
                       {plan.benefits.map((benefit) => (
-                        <li key={benefit} className="flex items-start gap-2">
+                        <li
+                          key={benefit.label}
+                          className="flex items-start gap-2"
+                        >
                           <Check
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0F766E]"
+                            className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                              benefit.availability === "DISPONIBLE"
+                                ? "text-[#0F766E]"
+                                : "text-slate-400"
+                            }`}
                             aria-hidden="true"
                           />
-                          <span>{benefit}</span>
+                          <div className="space-y-0.5">
+                            <span>{benefit.label}</span>
+                            {benefit.availability === "PROXIMAMENTE" && (
+                              <span className="ml-1.5 inline-block rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.2 text-[10px] font-semibold text-slate-500">
+                                Próximo módulo
+                              </span>
+                            )}
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -620,6 +698,10 @@ export function SubscriptionPlansManager({
                     <span className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900">
                       <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                       Solicitud pendiente
+                    </span>
+                  ) : isBlockedByOtherPending ? (
+                    <span className="inline-flex w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center text-[11px] font-semibold text-slate-500">
+                      Solicitud en revisión activa
                     </span>
                   ) : isPaidBlockedForFree ? (
                     <span className="inline-flex w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-center text-[11px] font-semibold text-slate-500">
@@ -650,7 +732,6 @@ export function SubscriptionPlansManager({
         </div>
       </section>
 
-      {/* Historial personal de suscripciones */}
       {isAuthenticated && (
         <section className="rounded-3xl border border-[#E2E8F0] bg-white p-5 shadow-xs sm:p-6">
           <div className="flex flex-col gap-1 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
@@ -706,14 +787,16 @@ export function SubscriptionPlansManager({
                         {item.station ? ` · ${item.station.name}` : ""}
                       </p>
                       <p className="text-xs text-slate-600">
-                        Inicio: {formatSubscriptionDate(item.starts_at)} ·
-                        Vencimiento: {formatSubscriptionDate(item.ends_at)}
+                        {item.status === "PENDIENTE" ? "Solicitud" : "Inicio"}:{" "}
+                        {formatSubscriptionDate(item.starts_at, item.status)} ·
+                        Vencimiento:{" "}
+                        {formatSubscriptionDate(item.ends_at, item.status)}
                       </p>
                     </div>
 
                     <span className="text-[11px] font-medium text-slate-500">
                       Registrado:{" "}
-                      {formatSubscriptionDate(item.created_at)}
+                      {formatSubscriptionDate(item.created_at, item.status)}
                     </span>
                   </li>
                 );

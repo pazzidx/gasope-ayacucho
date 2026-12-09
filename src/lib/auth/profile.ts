@@ -109,7 +109,7 @@ export async function syncUserProfile(
 
     if (updatedProfile) {
       resolvedProfile = updatedProfile;
-    }
+    } 
   }
 
   return resolvedProfile;

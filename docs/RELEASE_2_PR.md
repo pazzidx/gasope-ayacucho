@@ -7,7 +7,7 @@
 - Incorpora el explorador público con mapa, rutas OSRM, fichas y comparación del costo de abastecimiento y desplazamiento.
 - Agrega verificación documental, sello, fotografías, publicidad geolocalizada, reportes y administración de suscripciones.
 - Preserva la proyección de precios y el registro de observaciones del cliente Sprint 1 durante la transición.
-- Simplifica la calculadora anónima con ubicación integrada, rendimiento orientativo editable, referencia automática, cálculo explícito y comparación visual. **Cómo llegar** traza la ruta al grifo recomendado con el servicio OSRM existente.
+- Simplifica la calculadora anónima con un panel oscuro, modos de cantidad y presupuesto visibles, rendimiento editable, ubicación integrada y comparación compacta. **Cómo llegar** traza la ruta al grifo recomendado con el servicio OSRM existente.
 
 ## Verificación
 

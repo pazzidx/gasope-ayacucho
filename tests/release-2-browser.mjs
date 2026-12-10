@@ -98,12 +98,13 @@ try {
   const recommendation = mobile.getByRole("article", { name: "Grifo recomendado" });
   const submit = mobile.getByRole("button", { name: "Calcular mi ahorro" });
   assert.equal(await recommendation.count(), 0);
-  await mobile.getByLabel("Tipo de vehículo").selectOption("Motocicleta");
-  await mobile.getByText(/Rendimiento orientativo · 105 km\/galón · Referencia S\//).waitFor();
-  assert.equal(await mobile.getByLabel("Rendimiento del vehículo (km/galón)").isVisible(), false);
+  await mobile.getByRole("combobox", { name: /^Mi vehículo/ }).selectOption("Motocicleta");
+  const efficiency = mobile.getByLabel("Rendimiento estimado (km/gal)");
+  assert.equal(await efficiency.inputValue(), "105");
+  assert.equal(await mobile.getByLabel("Precio de referencia (S/ por galón)").isVisible(), false);
   await submit.click();
   await recommendation.waitFor();
-  for (const metric of ["Precio por galón", "Distancia por carretera", "Costo de desplazamiento", "Costo de compra", "Costo total", "Ahorro estimado"]) {
+  for (const metric of ["Precio por galón", "Distancia por carretera", "Costo de desplazamiento", "Costo de compra", "Costo total estimado", "Ahorro estimado"]) {
     await recommendation.getByText(metric, { exact: true }).waitFor();
   }
   await mobile.getByRole("region", { name: "Comparación de grifos" }).waitFor();
@@ -113,13 +114,15 @@ try {
   assert.equal((await directions).status(), 200);
   await mobile.getByRole("button", { name: "Ahorro", exact: true }).click();
   await mobile.getByText("Opciones avanzadas").click();
-  await mobile.getByLabel("Rendimiento del vehículo (km/galón)").fill("35");
+  assert.equal(await mobile.getByLabel("Precio de referencia (S/ por galón)").inputValue(), "14.90");
+  await mobile.getByText("Opciones avanzadas").click();
+  await efficiency.fill("35");
   await mobile.getByText("Vuelve a calcular para aplicar los cambios.").waitFor();
-  await mobile.getByLabel("Modo de cálculo").selectOption("budget");
+  await mobile.getByRole("button", { name: "Por presupuesto", exact: true }).click();
   await submit.click();
   await recommendation.getByText(/Compras .* con el saldo/).waitFor();
   if (evidence) await mobile.screenshot({ path: join(evidence, "ahorro-movil.png"), fullPage: true, style: screenshotStyle });
-  await mobile.getByRole("combobox", { name: /Recorrido/i }).selectOption("round");
+  await mobile.getByRole("radio", { name: "Ida y vuelta" }).check();
   await submit.click();
   await mobile.getByText(/No hay rutas utilizables dentro del alcance y el presupuesto/).waitFor();
   console.log("OK · Cálculo explícito, referencia estimada, comparación móvil, Cómo llegar y ausencia de retorno");

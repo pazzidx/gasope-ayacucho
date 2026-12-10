@@ -182,7 +182,7 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
     className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold sm:text-sm ${view === value ? "bg-teal-50 text-teal-900" : "text-slate-600 hover:bg-slate-100"}`}
     onClick={() => { setChoosing(false); setView(value); }}><Icon size={18} />{title}</button>);
 
-  return <div className="gas-public min-h-screen bg-[#f4f7f6] text-slate-950">
+  return <div className={"gas-public min-h-screen text-slate-950 " + (savingView ? "bg-neutral-950" : "bg-[#f4f7f6]")}>
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-[92rem] items-center justify-between gap-3 px-4 py-3 sm:px-7">
         <Link href="/" className="flex items-center gap-2.5 text-sm font-bold sm:text-base">
@@ -200,7 +200,7 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Encuentra dónde abastecerte</h1></div>
         {connected && <span className="gas-tag">Precios en vivo</span>}
       </div>}
-      <div className={savingView ? "mx-auto max-w-4xl" : "grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]"}>
+      <div className={savingView ? "mx-auto max-w-[42rem]" : "grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]"}>
         {!savingView && <aside className="gas-panel space-y-3" aria-label="Buscar y filtrar">
           <label className="gas-field"><span className="flex items-center gap-2"><Search size={16} /> Buscar grifo</span>
             <input type="search" placeholder="Nombre, dirección o distrito" value={query} onChange={event => setQuery(event.target.value)} />

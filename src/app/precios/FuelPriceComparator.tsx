@@ -14,7 +14,7 @@ import { medianFuelPrice, rankSavings } from "@/lib/release-2/savings";
 import { HUAMANGA_DISTRICTS, huamangaDistrictSchema } from "@/lib/validations/rbac";
 import type { FuelType, HuamangaDistrict } from "@/types/database";
 import type { MappedStation } from "./FuelPriceMap";
-import { initialSavings, SavingsPanel, savingsSettings, type SavingsInput } from "./SavingsPanel";
+import { initialSavings, SavingsPanel, savingsSettings } from "./SavingsPanel";
 import StationDetail from "./StationDetail";
 import SponsoredDetail from "./SponsoredDetail";
 
@@ -23,8 +23,19 @@ const PriceMap = dynamic(() => import("./FuelPriceMap"), {
   loading: () => <div role="status" className="grid h-[23rem] animate-pulse place-items-center bg-slate-100 text-sm sm:h-[35rem]">Cargando mapa…</div>,
 });
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase();
-const tabs = [{ value: "map", title: "Explorar", Icon: MapIcon }, { value: "prices", title: "Precios", Icon: List },
-  { value: "savings", title: "Ahorro", Icon: Calculator }] as const;
+const tabs = [{ value: "map", title: "Explorar", Icon: MapIcon }, { value: "prices", title: "Precios", Icon: List }] as const;
+type RouteCache = Map<string, { route: DrivingRoute; expiresAt: number }>;
+
+function findCachedRoute(cache: RouteCache, key: string) {
+  const entry = cache.get(key);
+  return entry && entry.expiresAt > Date.now() ? entry.route : undefined;
+}
+
+function cacheRoute(cache: RouteCache, key: string, route: DrivingRoute) {
+  cache.delete(key);
+  cache.set(key, { route, expiresAt: Date.now() + 300_000 });
+  if (cache.size > 16) cache.delete(cache.keys().next().value!);
+}
 
 export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
   const searchParams = useSearchParams();
@@ -52,10 +63,18 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
   const [revision, setRevision] = useState(0);
   const [roadRetry, setRoadRetry] = useState(0);
   const [savings, setSavings] = useState(initialSavings);
-  const [calculation, setCalculation] = useState<{ fuel: FuelType; origin: Coordinates; input: SavingsInput }>();
+  const [savingsOpen, setSavingsOpen] = useState(false);
+  const savingsSection = useRef<HTMLDivElement>(null);
+  const mapSection = useRef<HTMLElement>(null);
   const routeRequest = useRef<AbortController | null>(null);
+  const routeCache = useRef<RouteCache>(new Map());
   const gpsRequest = useRef(0);
   useEffect(() => () => routeRequest.current?.abort(), []);
+  useEffect(() => {
+    if (choosing && view === "map" && window.matchMedia("(max-width: 1023px)").matches) {
+      mapSection.current?.scrollIntoView({ block: "start" });
+    }
+  }, [choosing, view]);
 
   const { current, connected, offline, refresh } = useFuelPrices(fuel, !demo);
   const catalog = usePublicCatalog(demo, revision);
@@ -74,34 +93,35 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
     && (!onlyStock || station.inStock) && (!onlyVerified || station.verified)
     && (!priceLimit || (station.price !== null && station.price <= Number(priceLimit)))
     && normalize(`${station.name} ${station.address} ${station.district}`).includes(normalize(query)));
-  const available = catalogRows.flatMap(station => station.inStock && station.price !== null && station.price > 0
-    ? [{ ...station, price: station.price }] : []);
-  const median = medianFuelPrice(available.map(station => station.price));
-  const submitted = calculation?.input === savings && calculation.fuel === fuel && calculation.origin === origin;
-  const savingView = view === "savings";
+  const median = medianFuelPrice(catalogRows.flatMap(station => station.inStock && station.price !== null ? [station.price] : []));
   const stationId = selected === undefined ? searchParams.get("estacion") : selected;
-  const candidates = (savingView ? available : base).filter(station => !origin || distanceKm(origin, station) <= 150)
-    .map(({ station_id, latitude, longitude }) => ({ station_id, latitude, longitude }));
-  const { roads, pending: roadPending, failed: roadFailed } = useRoadTable(savingView && !submitted ? null : origin, candidates, roadRetry);
+  const candidates = catalogRows.filter(station => origin && distanceKm(origin, station) <= 150)
+    .map(({ station_id, latitude, longitude }) => ({ station_id, latitude, longitude }))
+    .sort((a, b) => a.station_id.localeCompare(b.station_id));
+  const { roads, pending: roadPending, failed: roadFailed } = useRoadTable(origin, candidates, roadRetry);
   const results = base.filter(station => !distanceLimit ||
     (roads.get(station.station_id)?.distanceKm ?? Infinity) <= Number(distanceLimit));
+  const available = results.flatMap(station => station.inStock && station.price !== null && station.price > 0
+    ? [{ ...station, price: station.price }] : []);
   const destination = results.find(station => station.station_id === stationId)
     ?? (pinnedStation === stationId ? catalogRows.find(station => station.station_id === pinnedStation) : undefined);
   const mapResults = destination && !results.includes(destination) ? [...results, destination] : results;
   const sorted = [...results].sort((a, b) => (sort === "road" ?
     (roads.get(a.station_id)?.distanceKm ?? Infinity) - (roads.get(b.station_id)?.distanceKm ?? Infinity) || 0 : 0)
     || (a.price ?? Infinity) - (b.price ?? Infinity) || a.name.localeCompare(b.name, "es-PE"));
-  const nearest = results.filter(station => station.inStock && roads.has(station.station_id))
-    .sort((a, b) => roads.get(a.station_id)!.distanceKm - roads.get(b.station_id)!.distanceKm || a.station_id.localeCompare(b.station_id))[0];
-  const cheapest = results.filter(station => station.inStock && station.price !== null)
-    .sort((a, b) => a.price! - b.price! || a.station_id.localeCompare(b.station_id))[0];
-  const ranked = submitted ? rankSavings(available.map(station => ({
+  const nearest = !roadPending && !roadFailed ? available.filter(station => roads.has(station.station_id))
+    .sort((a, b) => roads.get(a.station_id)!.distanceKm - roads.get(b.station_id)!.distanceKm || a.station_id.localeCompare(b.station_id))[0]
+    : undefined;
+  const cheapest = !offline && !current?.failed
+    ? [...available].sort((a, b) => a.price - b.price || a.station_id.localeCompare(b.station_id))[0] : undefined;
+  const refreshing = !current || (!demo && !catalog);
+  const pricesUnavailable = offline || Boolean(current?.failed);
+  const ranked = origin && !refreshing && !pricesUnavailable && !roadPending && !roadFailed ? rankSavings(available.map(station => ({
     id: station.station_id, price: station.price, road: roads.get(station.station_id),
   })), savingsSettings(fuel, savings, median)) : [];
   const recommended = ranked[0]?.id;
   const ads = usePublicAds(showAds, destination ?? origin, origin);
   const activeAd = ads?.ads.find(ad => ad.id === adId);
-  const refreshing = !current || (!demo && !catalog);
 
   function clearRoute() {
     routeRequest.current?.abort();
@@ -121,11 +141,18 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
     setLocationBusy(false);
     clearRoute(); setSelected(null); setOrigin(point); setChoosing(false); setLocationError(""); setFocus(value => value + 1);
   }
+  function chooseOrigin() {
+    gpsRequest.current += 1;
+    setLocationBusy(false);
+    clearRoute(); setSelected(null); setAdId(null);
+    setChoosing(true); setView("map"); setSavingsOpen(true);
+  }
   async function locate() {
     clearRoute(); setSelected(null); setAdId(null);
     if (demo) { setManualOrigin(HUAMANGA_CENTER); return; }
     if (!navigator.geolocation) {
       setLocationError("La ubicación del navegador no está disponible. Elige un punto en el mapa.");
+      chooseOrigin();
       return;
     }
     const request = ++gpsRequest.current;
@@ -135,26 +162,35 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
         navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 9000, maximumAge: 60_000 }));
       if (gpsRequest.current === request) setManualOrigin({ latitude: coords.latitude, longitude: coords.longitude });
     } catch {
-      if (gpsRequest.current === request) setLocationError("No pudimos obtener tu ubicación. Puedes elegir un punto en el mapa o ingresar coordenadas.");
+      if (gpsRequest.current === request) {
+        setLocationError("No pudimos obtener tu ubicación. Elige un punto en el mapa o ingresa las coordenadas.");
+        chooseOrigin();
+      }
     } finally { if (gpsRequest.current === request) setLocationBusy(false); }
   }
   async function drawRoute(station: MappedStation) {
     clearRoute(); setView("map");
     setPinnedStation(station.station_id);
     if (!origin) { setRouteError("Primero indica tu punto de partida en los filtros de ubicación."); return; }
+    const { latitude, longitude } = station;
+    const request = { origin, destination: { latitude, longitude } };
+    const cacheKey = JSON.stringify(request);
+    const cached = findCachedRoute(routeCache.current, cacheKey);
+    if (cached) { setRoute(cached); return; }
     const controller = new AbortController();
     routeRequest.current = controller;
     setRouting(true);
     try {
-      const { latitude, longitude } = station;
       const response = await fetch("/api/precios/ruta", {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
-        body: JSON.stringify({ origin, destination: { latitude, longitude } }),
+        body: cacheKey,
       });
       const data = await response.json();
       if (controller.signal.aborted) return;
       if (!response.ok) { setRouteError(typeof data.message === "string" ? data.message : "No pudimos calcular la ruta."); return; }
-      setRoute(drivingRoute.parse(data));
+      const line = drivingRoute.parse(data);
+      cacheRoute(routeCache.current, cacheKey, line);
+      setRoute(line);
     } catch {
       if (!controller.signal.aborted) setRouteError("No pudimos conectar con el servicio de rutas. Intenta de nuevo.");
     } finally { if (!controller.signal.aborted) setRouting(false); }
@@ -164,6 +200,17 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
     if (!station) return;
     selectStation(id); setChoosing(false); setView("map"); setPinnedStation(id);
     if (directions) void drawRoute(station);
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => mapSection.current?.scrollIntoView({ block: "start" }));
+    }
+  }
+  function showSavings() {
+    setView("map"); setSavingsOpen(true);
+    requestAnimationFrame(() => savingsSection.current?.scrollIntoView({ block: "nearest" }));
+  }
+  function showMap() {
+    setView("map");
+    requestAnimationFrame(() => mapSection.current?.scrollIntoView({ block: "start" }));
   }
   function reload() { refresh(); setRevision(value => value + 1); }
   const coordinatesForm = <details className="text-sm"><summary className="cursor-pointer font-semibold text-teal-800">Ingresar coordenadas</summary>
@@ -178,11 +225,12 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
       <button className="gas-button">Usar este punto</button>
     </form>
   </details>;
-  const navigation = tabs.map(({ value, title, Icon }) => <button type="button" key={value} aria-current={view === value ? "page" : undefined}
+  const navigation = [...tabs.map(({ value, title, Icon }) => <button type="button" key={value} aria-current={view === value ? "page" : undefined}
     className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold sm:text-sm ${view === value ? "bg-teal-50 text-teal-900" : "text-slate-600 hover:bg-slate-100"}`}
-    onClick={() => { setChoosing(false); setView(value); }}><Icon size={18} />{title}</button>);
+    onClick={() => { setChoosing(false); setView(value); }}><Icon size={18} />{title}</button>),
+  <button type="button" key="savings" onClick={showSavings} className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 sm:text-sm"><Calculator size={18} /> Ahorro</button>];
 
-  return <div className={"gas-public min-h-screen text-slate-950 " + (savingView ? "bg-neutral-950" : "bg-[#f4f7f6]")}>
+  return <div className="gas-public min-h-screen bg-[#f4f7f6] text-slate-950">
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-[92rem] items-center justify-between gap-3 px-4 py-3 sm:px-7">
         <Link href="/" className="flex items-center gap-2.5 text-sm font-bold sm:text-base">
@@ -195,23 +243,35 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
     </header>
     <main className="mx-auto max-w-[92rem] px-4 pt-5 pb-24 sm:px-7 sm:pt-7 sm:pb-12">
       {demo && <p className="mb-4 rounded-xl bg-amber-100 p-3 text-sm" role="note">Demostración local con datos ficticios claramente identificados.</p>}
-      {!savingView && <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
         <div><p className="mb-1 flex items-center gap-1 text-sm font-semibold text-teal-800"><MapPin size={15} /> Huamanga, Ayacucho</p>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Encuentra dónde abastecerte</h1></div>
         {connected && <span className="gas-tag">Precios en vivo</span>}
-      </div>}
-      <div className={savingView ? "mx-auto max-w-[42rem]" : "grid items-start gap-4 lg:grid-cols-[19rem_minmax(0,1fr)]"}>
-        {!savingView && <aside className="gas-panel space-y-3" aria-label="Buscar y filtrar">
+      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)]">
+        <aside className="gas-panel min-w-0 space-y-3 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto" aria-label="Buscar y filtrar">
           <label className="gas-field"><span className="flex items-center gap-2"><Search size={16} /> Buscar grifo</span>
             <input type="search" placeholder="Nombre, dirección o distrito" value={query} onChange={event => setQuery(event.target.value)} />
           </label>
-          <div className="flex flex-wrap gap-1.5" aria-label="Combustible">
+          <div ref={savingsSection}>
+            <div className="lg:hidden"><button type="button" aria-expanded={savingsOpen} aria-controls="savings-sidebar" onClick={() => setSavingsOpen(!savingsOpen)}
+              className="gas-button w-full justify-start"><Calculator size={17} /> Asistente de abastecimiento</button></div>
+            <div id="savings-sidebar" className={(savingsOpen ? "mt-2" : "hidden") + " lg:mt-0 lg:block"}>
+              <SavingsPanel fuel={fuel} onFuel={changeFuel} input={savings} setInput={setSavings} median={median}
+                location={{ origin, busy: locationBusy, choosing, error: locationError }} onLocate={locate}
+                onChoose={() => { if (choosing) setChoosing(false); else chooseOrigin(); }} coordinatesForm={coordinatesForm}
+                results={ranked} stationNames={new Map(available.map(station => [station.station_id, station.name]))}
+                loadingPrices={refreshing} pricesUnavailable={pricesUnavailable} hasStock={available.length > 0}
+                pending={roadPending} failed={roadFailed} unavailableRoutes={origin ? available.filter(item => !roads.has(item.station_id)).length : 0}
+                onRetry={() => setRoadRetry(value => value + 1)} onMap={showMap}
+                onSelect={id => openSavingsStation(id, false)} onDirections={id => openSavingsStation(id, true)} />
+            </div>
+          </div>
+          {!savingsOpen && <div className="flex flex-wrap gap-1.5 lg:hidden" aria-label="Combustible">
             {FUELS.map(option => <button type="button" key={option} className="gas-button min-h-9 px-2.5" aria-pressed={fuel === option}
               onClick={() => changeFuel(option)}>{FUEL_LABELS[option]}</button>)}
-          </div>
-          <button type="button" className="gas-button w-full" disabled={locationBusy} onClick={locate}><Crosshair size={16} />{locationBusy ? "Buscando ubicación…" : origin ? "Volver a mi ubicación GPS" : "Usar mi ubicación GPS"}</button>
-          {origin && <p className="text-xs text-slate-600">Origen · {origin.latitude.toFixed(4)}, {origin.longitude.toFixed(4)}</p>}
-          {locationError && <p role="status" className="text-sm text-rose-800">{locationError}</p>}
+          </div>}
+          {!savingsOpen && <div className="lg:hidden"><button type="button" className="gas-button w-full" disabled={locationBusy} onClick={locate}><Crosshair size={16} />{locationBusy ? "Buscando ubicación…" : origin ? "Volver a mi ubicación GPS" : "Usar mi ubicación GPS"}</button></div>}
           <details className="border-t border-slate-100 pt-3">
           <summary className="cursor-pointer text-sm font-semibold text-teal-900">Filtros y ubicación manual</summary>
           <div className="mt-3 space-y-3">
@@ -228,52 +288,36 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
           {!demo && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyVerified} onChange={event => setOnlyVerified(event.target.checked)} /> Solo estaciones verificadas</label>}
           {!demo && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showAds} onChange={event => { setShowAds(event.target.checked); setAdId(null); }} /><Megaphone size={15} /> Servicios patrocinados</label>}
           <div className="space-y-2 border-t border-slate-100 pt-3">
-            <button type="button" className="gas-button w-full" aria-pressed={choosing} onClick={() => { setView("map"); setChoosing(!choosing); }}>
+            <button type="button" className="gas-button w-full" aria-pressed={choosing} onClick={() => { if (choosing) setChoosing(false); else chooseOrigin(); }}>
               <MapPin size={16} /> {choosing ? "Cancelar selección del punto" : "Elegir punto en el mapa"}</button>
             {coordinatesForm}
           </div>
           </div>
           </details>
           <Link className="text-sm font-semibold text-teal-800 underline" href="/publicidad">Registrar un anuncio</Link>
-        </aside>}
+        </aside>
         <div className="min-w-0 space-y-4">
           {(offline || current?.failed || catalog?.failed) && <p role="status" className="gas-panel text-sm">Algunos datos no se pudieron actualizar. <button type="button" onClick={reload} className="font-semibold text-teal-800 underline">Reintentar</button></p>}
-          {!savingView && roadFailed && <p role="status" className="gas-panel text-sm">No pudimos consultar todas las distancias por carretera. <button type="button" onClick={() => setRoadRetry(value => value + 1)} className="font-semibold text-teal-800 underline">Reintentar</button></p>}
-          {!savingView && distanceLimit && !origin && <p className="gas-panel text-sm">Indica un punto de partida para filtrar por distancia por carretera.</p>}
-          {view === "map" && <section aria-label="Mapa de grifos" className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          {distanceLimit && !origin && <p className="gas-panel text-sm">Indica un punto de partida para filtrar por distancia por carretera.</p>}
+          {view === "map" && <section id="mapa-grifos" ref={mapSection} aria-label="Mapa de grifos" className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
             {choosing && <p role="status" className="bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-950">Toca el mapa para fijar tu punto de partida.</p>}
-            <PriceMap results={mapResults} ads={ads?.ads ?? []} origin={origin} selected={stationId} recommended={recommended}
+            <PriceMap results={mapResults} ads={ads?.ads ?? []} origin={origin} selected={stationId} highlights={{ recommended, cheapest: cheapest?.station_id, nearest: nearest?.station_id }}
               route={destination && !activeAd ? route : null} onSelect={selectStation} onAd={ad => setAdId(ad.id)}
               demo={demo} focus={focus} choosing={choosing} onOrigin={setManualOrigin} />
             <div className="flex flex-wrap gap-x-4 gap-y-1 p-3 text-xs text-slate-600">
-              <span>✓ Sello de transparencia</span>{recommended && <span>● Verde oscuro · Mayor conveniencia</span>}
+              <span>✓ Sello de transparencia</span>{recommended && <span>★ Más conveniente</span>}
+              {cheapest && <span>$ Menor precio</span>}{nearest && <span>↗ Más cercano</span>}
               {showAds && <span>★ Servicio patrocinado</span>}
             </div>
           </section>}
-          {destination && !activeAd && view !== "savings" && <div className="fixed inset-x-2 bottom-17 z-40 max-h-[60dvh] overflow-auto rounded-2xl shadow-xl sm:static sm:max-h-none sm:shadow-none">
+          {destination && !activeAd && <div className="fixed inset-x-2 bottom-17 z-40 max-h-[60dvh] overflow-auto rounded-2xl shadow-xl sm:static sm:max-h-none sm:shadow-none">
             <StationDetail key={destination.station_id} station={destination} origin={origin} fuel={fuel}
-              road={route ? { distanceKm: route.distance / 1000, durationMinutes: route.duration / 60, returnKm: null } : roads.get(destination.station_id)}
+              road={route ? { distanceKm: route.distance / 1000, durationMinutes: route.duration / 60, returnKm: null, returnMinutes: null } : roads.get(destination.station_id)}
               routing={routing} routeError={routeError} onRoute={() => drawRoute(destination)}
-              onSavings={() => { setChoosing(false); setView("savings"); }} onClose={() => { setSelected(null); clearRoute(); }} onRefresh={reload} demo={demo} />
+              onSavings={() => { setChoosing(false); setSelected(null); clearRoute(); showSavings(); }} onClose={() => { setSelected(null); clearRoute(); }} onRefresh={reload} demo={demo} />
           </div>}
-          {activeAd && view !== "savings" && <SponsoredDetail ad={activeAd} origin={origin} onClose={() => setAdId(null)} />}
-          {savingView && <SavingsPanel fuel={fuel} onFuel={changeFuel} input={savings} setInput={setSavings} median={median}
-            location={{ origin, busy: locationBusy, choosing, error: locationError }} onLocate={locate} onChoose={() => setChoosing(!choosing)}
-            coordinatesForm={coordinatesForm} picker={<div role="region" aria-label="Mapa para elegir el origen" className="overflow-hidden rounded-xl border border-slate-200">
-              <p className="bg-teal-50 p-3 text-sm text-teal-900">Toca el mapa para fijar tu punto de partida.</p>
-              <PriceMap compact results={[]} ads={[]} origin={origin} selected={null} route={null} onSelect={() => {}} onAd={() => {}}
-                demo={demo} focus={focus} choosing onOrigin={setManualOrigin} />
-            </div>}
-            onCalculate={() => {
-              if (!origin) return;
-              setCalculation({ origin, fuel, input: savings });
-              if (roadFailed) setRoadRetry(value => value + 1);
-            }}
-            results={ranked} stationNames={new Map(available.map(station => [station.station_id, station.name]))}
-            loadingPrices={refreshing} pricesUnavailable={Boolean(current?.failed && !current.hasData)} hasStock={available.length > 0}
-            submitted={submitted} stale={Boolean(calculation) && !submitted} pending={roadPending} failed={roadFailed}
-            onSelect={id => openSavingsStation(id, false)} onDirections={id => openSavingsStation(id, true)} />}
-          {view !== "savings" && <section className="gas-panel space-y-3" aria-label="Listado de grifos">
+          {activeAd && <SponsoredDetail ad={activeAd} origin={origin} onClose={() => setAdId(null)} />}
+          <section className="gas-panel space-y-3" aria-label="Listado de grifos">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xl font-bold">Grifos y precios</h2>
               <label className="gas-field flex items-center">Ordenar <select value={sort} onChange={event => setSort(event.target.value === "road" ? "road" : "price")}>
@@ -302,8 +346,8 @@ export function FuelPriceComparator({ demo = false }: { demo?: boolean }) {
                   {station.price !== null && <span className="text-xs text-slate-600">/{fuelUnit(fuel)} · {station.inStock ? "Disponible" : "Sin stock"}</span>}</span>
               </button></li>;
             })}</ul>}
-          </section>}
-          {showAds && view !== "savings" && <section className="gas-panel space-y-2">
+          </section>
+          {showAds && <section className="gas-panel space-y-2">
             <h2 className="font-bold">Servicios automotrices patrocinados</h2>
             {!ads && <p role="status" className="text-sm">Cargando comercios…</p>}
             {ads?.failed && <p role="status" className="text-sm">No se pudieron cargar todos los servicios.</p>}

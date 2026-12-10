@@ -14,6 +14,7 @@ export const roadMetrics = z.object({
   distanceKm: z.number().nonnegative(),
   durationMinutes: z.number().nonnegative(),
   returnKm: metric,
+  returnMinutes: metric,
 });
 export const roadTableResult = z.array(roadMetrics.nullable()).max(24);
 export const osrmTableResult = z.object({
@@ -51,10 +52,12 @@ export function readRoadTable(data: unknown, count: number) {
     const distance = distances[0][i];
     const duration = durations[0][i];
     const back = distances[i][0];
+    const backDuration = durations[i][0];
     return distance === null || duration === null ? null : {
       distanceKm: distance / 1000,
       durationMinutes: duration / 60,
       returnKm: back === null ? null : back / 1000,
+      returnMinutes: backDuration === null ? null : backDuration / 60,
     };
   });
 }

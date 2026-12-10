@@ -34,5 +34,9 @@ body {
 .gas-map-price.is-unavailable { @apply bg-slate-700; }
 .gas-map-price.is-recommended { @apply bg-teal-950 ring-2 ring-emerald-400; }
 .gas-map-price.is-selected { @apply bg-amber-300 text-slate-950; }
+.gas-map-flag { @apply ml-0.5 inline-block min-w-3 rounded-sm px-0.5 text-[10px] leading-4 text-white; }
+.gas-map-flag-recommended { @apply bg-emerald-700; }
+.gas-map-flag-cheapest { @apply bg-violet-700; }
+.gas-map-flag-nearest { @apply bg-blue-700; }
 .gas-map-ad { @apply grid size-8 place-items-center rounded-full border-2 border-white bg-indigo-800 text-white shadow-md; }
 .gas-public :focus-visible, .gas-panel :focus-visible { @apply outline-2 outline-offset-2 outline-teal-700; }

@@ -7,11 +7,11 @@
 - Incorpora el explorador público con mapa, rutas OSRM, fichas y comparación del costo de abastecimiento y desplazamiento.
 - Agrega verificación documental, sello, fotografías, publicidad geolocalizada, reportes y administración de suscripciones.
 - Preserva la proyección de precios y el registro de observaciones del cliente Sprint 1 durante la transición.
-- Simplifica la calculadora anónima con un panel oscuro, modos de cantidad y presupuesto visibles, rendimiento editable, ubicación integrada y comparación compacta. **Cómo llegar** traza la ruta al grifo recomendado con el servicio OSRM existente.
+- Integra el asistente anónimo debajo del buscador y recalcula automáticamente con precios de Supabase y rutas de OSRM. Reutiliza y cancela consultas de rutas, distingue los grifos destacados en el mapa y explica qué alternativa se usa para estimar el ahorro.
 
 ## Verificación
 
-- [x] 51 pruebas unitarias y de regresión, lint, TypeScript y compilación de producción.
+- [x] 53 pruebas unitarias y de regresión, lint, TypeScript y compilación de producción.
 - [x] Navegación y recorridos de Chrome en escritorio y móvil.
 - [x] Respaldo y restauración locales, regresión de Sprint 1 y aplicación de las cuatro migraciones en PostgreSQL/PostGIS aislado.
 - [x] Auditoría y respaldo lógico parcial de Supabase compartido, con ensayo de restauración y reversión aislado.

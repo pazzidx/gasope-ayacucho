@@ -19,6 +19,14 @@ Se corrigió la compatibilidad durante el cambio de versión. El cliente de Spri
 
 **Auditoría desde el panel.** Si el equipo tiene acceso al SQL Editor, puede ejecutar [release-2-audit-dashboard.sql](../supabase/release-2-audit-dashboard.sql) y compartir el resultado completo de `seccion`, `objeto`, `detalle` y `total_filas`. El reporte compara metadatos y firmas de definiciones sin consultar filas de usuarios ni mostrar cuerpos de funciones. La auditoría del esquema y la verificación de un respaldo recuperable preceden las migraciones. La alternativa por terminal utiliza la variable local privada `SUPABASE_DB_URL`. [Conexión PostgreSQL de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
+### Resultado de la auditoría compartida
+
+El 10 de diciembre de 2026, el SQL Editor devolvió las 228 filas del informe con el rol `postgres` y PostgreSQL 17.12. Las columnas, restricciones, índices, funciones y triggers públicos auditados coinciden con la referencia de Sprint 1. Las tablas públicas de la aplicación tienen RLS activo y son propiedad de `postgres`. El proyecto conserva las RPC y las publicaciones de Realtime auditadas. Las tablas nuevas del Release 2 y el bucket `gasope-media` están pendientes. La política `price_confirmations_insert_antispam` difiere en `WITH CHECK`; Storage usa tablas administradas por `supabase_storage_admin`.
+
+La consulta [release-2-preflight-dashboard.sql](../supabase/release-2-preflight-dashboard.sql) obtiene la regla exacta que se reemplazaría, los conteos previos de datos de aplicación y anuncios vigentes, y los permisos relevantes de Storage. Falta constatar un punto de recuperación en **Database → Backups**. Registrar la fecha, el tipo y las opciones disponibles antes de cualquier cambio. La comprobación de recuperación se hace fuera del proyecto compartido. [Respaldos de Supabase](https://supabase.com/docs/guides/platform/backups).
+
+Tras cada migración aprobada y aplicada, ejecutar únicamente su bloque de [release-2-verify-dashboard.sql](../supabase/release-2-verify-dashboard.sql) y comparar con los conteos previos.
+
 ## Backlog y plan
 
 | Línea | Historias del repositorio | Entrega |

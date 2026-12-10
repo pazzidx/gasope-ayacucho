@@ -42,6 +42,18 @@ La 004 quedó confirmada en el SQL Editor. RLS está activo. El rol autenticado 
 
 Tras cada migración aprobada y aplicada, ejecutar únicamente su bloque de [release-2-verify-dashboard.sql](../supabase/release-2-verify-dashboard.sql) y comparar con los conteos previos.
 
+### Validación administrativa controlada
+
+Se prepararon tres identidades de QA en Supabase Auth, inicialmente con rol `CONDUCTOR`. Las contraseñas se cifraron con DPAPI para el usuario actual de Windows y se guardaron fuera del repositorio. Las dos cuentas de la prueba anterior conservan su rol de conductor. Sus contraseñas efímeras ya no están disponibles.
+
+1. Ejecutar [el alta QA](../supabase/release-2-qa-setup.sql) en el SQL Editor del proyecto compartido. Asigna los dos permisos temporales y crea una estación `PENDIENTE` con UUID y nombre reservados. El resultado esperado es `visible: false`.
+2. Ejecutar [la prueba de navegador administrativa](../tests/release-2-admin-browser.mjs) desde localhost con las credenciales cifradas inyectadas solo en el proceso. Cubre precios, Realtime, horarios, fotografías privadas, aislamiento y moderación de un anuncio con fecha futura. La estación permanece pendiente y el anuncio se suspende después de verificar su aprobación.
+3. Ejecutar [la prueba SQL con reversión](../supabase/release-2-qa-transaction.sql) en SQL Editor. La aprobación de la estación, los reportes, las confirmaciones, el sello y las suscripciones de pago ocurren dentro de una transacción que termina en `ROLLBACK`. La prueba espera `estacion_visible_despues: false`.
+4. Completar el inicio de sesión en Google con una cuenta de prueba autorizada. Se verificó el `302` al dominio de Google. Queda pendiente comprobar el consentimiento y el retorno a localhost.
+5. Tras la retirada de objetos por la API y el cierre de las pruebas, ejecutar [la limpieza QA](../supabase/release-2-qa-cleanup.sql) en SQL Editor. Revoca los dos roles temporales y borra solo las cuentas y los registros de esta prueba identificados expresamente. Si encuentra referencias fuera de alcance, detiene el borrado. El resultado esperado es `cuentas_restantes: 0` y `estacion_restante: false`.
+
+El alta, la prueba transaccional y la limpieza pasaron en PostgreSQL/PostGIS aislado. El ensayo de limpieza conservó la estación de control y su precio. En el Supabase compartido están listas las identidades de QA y el alta de roles sigue pendiente de la ejecución en SQL Editor.
+
 ### Recuperación en el plan Free
 
 - **Respaldo parcial del Release 2.** La [consulta de respaldo](../supabase/release-2-backup-dashboard.sql) devuelve una única fila con dos paquetes y sus firmas en una misma captura. Guarda los registros de las siete tablas públicas auditadas, las funciones reemplazadas, las columnas, restricciones, permisos, triggers y políticas pertinentes. El paquete de estructura está separado de los registros para generar la reversión sin incorporar datos personales.

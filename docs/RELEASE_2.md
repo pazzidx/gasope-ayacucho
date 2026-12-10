@@ -7,7 +7,7 @@ Rama de integración `feat/GAS-13-release-2`, creada desde `main` en `7331c1b`. 
 | Área | Estado comprobado |
 | --- | --- |
 | Supabase compartido | Proyecto `irrymydhhgqgryayqcka`. La auditoría interna y el respaldo parcial se obtuvieron mediante SQL Editor. La proyección pública de Sprint 1, el catálogo R2 y las consultas públicas de publicidad responden HTTP 200. |
-| Migraciones | Las cuatro pasaron en un PostgreSQL/PostGIS aislado restaurado con los datos del respaldo. En Supabase compartido están confirmadas la 001 y la 002. Quedan pendientes la 003 y la 004. |
+| Migraciones | Las cuatro pasaron en un PostgreSQL/PostGIS aislado restaurado con los datos del respaldo. En Supabase compartido están confirmadas la 001, la 002 y la 003. Queda pendiente la 004. |
 | Catálogo y precios | La proyección anónima devolvió 6 estaciones y 16 precios, todos positivos. «Grifo Prueba Huamanga» tiene un nombre de prueba y comparte coordenadas con «Grifo Centro Huamanga». La proyección pública carece de evidencia documental suficiente para clasificar o corregir los dos registros. |
 | Mapa, ubicación y ahorro | Chrome volvió a verificar escritorio y móvil, búsqueda, filtros, ubicación manual, recuperación del trazado y calculadora. El comparador consulta precios publicados en Supabase. |
 | Sesión, permisos y fichas | El navegador verificó acceso anónimo y redirección de rutas privadas. Las políticas y operaciones de datos se probaron en PostgreSQL aislado. El alta con correo, OAuth, cambio de perfil y fichas completas en Supabase compartido siguen pendientes. |
@@ -32,6 +32,8 @@ Se verificó la captura real del 10 de diciembre de 2026 a las 10:16:45, hora de
 La 001 quedó confirmada en el SQL Editor del proyecto compartido y corroborada mediante REST anónimo. El catálogo devuelve 6 estaciones y 16 precios publicados, con el mismo reparto por combustible de Sprint 1. La comprobación confirmó RLS de confirmaciones, permisos de envío para autenticados y el trigger legado activo. El cliente carece de permiso para fijar la versión observada.
 
 La 002 quedó confirmada en el SQL Editor. El bucket privado `gasope-media` admite JPEG, PNG y WebP de hasta 5 MiB y tiene las políticas `SELECT`, `INSERT` y `DELETE` previstas. La API pública devolvió S/ 2 por semana y cero anuncios publicados. La carga de archivos y la publicación de anuncios con cuentas de prueba quedan pendientes de verificación funcional.
+
+La 003 quedó confirmada en el SQL Editor. Se mantienen las seis políticas de GAS-11 y RLS está activo. La función de administración se ejecuta con los permisos del invocador y el rol `anon` carece de permiso de ejecución. Se contabilizaron tres suscripciones frente a dos en el respaldo. La migración solo establece permisos y define la función. La consulta de conteo no identifica el origen de la diferencia.
 
 Tras cada migración aprobada y aplicada, ejecutar únicamente su bloque de [release-2-verify-dashboard.sql](../supabase/release-2-verify-dashboard.sql) y comparar con los conteos previos.
 

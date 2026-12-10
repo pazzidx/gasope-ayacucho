@@ -6,8 +6,8 @@ Rama de integración `feat/GAS-13-release-2`, creada desde `main` en `7331c1b`. 
 
 | Área | Estado comprobado |
 | --- | --- |
-| Supabase compartido | Proyecto `irrymydhhgqgryayqcka`. La auditoría interna y el respaldo parcial se obtuvieron mediante SQL Editor. La proyección pública de Sprint 1 y el catálogo R2 responden HTTP 200. La tarifa de anuncios aún devuelve HTTP 404 / `PGRST202`, acorde con la fase actual. |
-| Migraciones | Las cuatro pasaron en un PostgreSQL/PostGIS aislado restaurado con los datos del respaldo. En Supabase compartido está confirmada la 001. Quedan pendientes 002, 003 y 004. |
+| Supabase compartido | Proyecto `irrymydhhgqgryayqcka`. La auditoría interna y el respaldo parcial se obtuvieron mediante SQL Editor. La proyección pública de Sprint 1, el catálogo R2 y las consultas públicas de publicidad responden HTTP 200. |
+| Migraciones | Las cuatro pasaron en un PostgreSQL/PostGIS aislado restaurado con los datos del respaldo. En Supabase compartido están confirmadas la 001 y la 002. Quedan pendientes la 003 y la 004. |
 | Catálogo y precios | La proyección anónima devolvió 6 estaciones y 16 precios, todos positivos. «Grifo Prueba Huamanga» tiene un nombre de prueba y comparte coordenadas con «Grifo Centro Huamanga». La proyección pública carece de evidencia documental suficiente para clasificar o corregir los dos registros. |
 | Mapa, ubicación y ahorro | Chrome volvió a verificar escritorio y móvil, búsqueda, filtros, ubicación manual, recuperación del trazado y calculadora. El comparador consulta precios publicados en Supabase. |
 | Sesión, permisos y fichas | El navegador verificó acceso anónimo y redirección de rutas privadas. Las políticas y operaciones de datos se probaron en PostgreSQL aislado. El alta con correo, OAuth, cambio de perfil y fichas completas en Supabase compartido siguen pendientes. |
@@ -29,7 +29,9 @@ El panel **Database → Backups** confirma plan Free, sin respaldo programado ni
 
 Se verificó la captura real del 10 de diciembre de 2026 a las 10:16:45, hora de Lima. Las dos firmas coincidieron. En un PostgreSQL 17 aislado se recuperaron exactamente las filas de las siete tablas. Se usaron identidades sintéticas con los IDs referenciados para comprobar las claves foráneas, ya que el CSV carece de usuarios de Auth. Sobre esa copia pasaron las cuatro migraciones, los verificadores y la reversión de funciones, permisos, políticas y triggers. La reversión conservó 6 estaciones, 16 precios, 12 perfiles, 2 confirmaciones, 2 suscripciones y las tablas de anuncios y ofertas vacías. Se conserva el respaldo original fuera de Git.
 
-La 001 quedó confirmada en el SQL Editor del proyecto compartido y corroborada mediante REST anónimo. El catálogo devuelve 6 estaciones y 16 precios publicados, con el mismo reparto por combustible de Sprint 1. La comprobación confirmó RLS de confirmaciones, permisos de envío para autenticados y el trigger legado activo. El cliente carece de permiso para fijar la versión observada. El siguiente paso es aplicar y verificar la 002 de publicidad y Storage.
+La 001 quedó confirmada en el SQL Editor del proyecto compartido y corroborada mediante REST anónimo. El catálogo devuelve 6 estaciones y 16 precios publicados, con el mismo reparto por combustible de Sprint 1. La comprobación confirmó RLS de confirmaciones, permisos de envío para autenticados y el trigger legado activo. El cliente carece de permiso para fijar la versión observada.
+
+La 002 quedó confirmada en el SQL Editor. El bucket privado `gasope-media` admite JPEG, PNG y WebP de hasta 5 MiB y tiene las políticas `SELECT`, `INSERT` y `DELETE` previstas. La API pública devolvió S/ 2 por semana y cero anuncios publicados. La carga de archivos y la publicación de anuncios con cuentas de prueba quedan pendientes de verificación funcional.
 
 Tras cada migración aprobada y aplicada, ejecutar únicamente su bloque de [release-2-verify-dashboard.sql](../supabase/release-2-verify-dashboard.sql) y comparar con los conteos previos.
 

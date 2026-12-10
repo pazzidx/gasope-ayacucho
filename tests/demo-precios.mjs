@@ -11,8 +11,7 @@ import { demoStations } from "./fuel-prices-demo-data.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const workingRoot = resolve(root, ".next", "cache");
 const host = "127.0.0.1";
-const port = Number(process.env.RELEASE_2_DEMO_PORT ?? 3100);
-if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Puerto inválido para la demostración.");
+const port = 3100;
 const demoOrigin = `http://${host}:${port}`;
 const fixtureRoutes = JSON.parse(await readFile(new URL("./fuel-prices-demo-routes.json", import.meta.url), "utf8"));
 const stationPair = ({ longitude, latitude }) => `${longitude.toFixed(6)},${latitude.toFixed(6)}`;
@@ -46,14 +45,6 @@ const api = createServer(async (request, response) => {
     return;
   }
   const routePrefix = "/osrm/route/v1/driving/";
-  const tablePrefix = "/osrm/table/v1/driving/";
-  if (request.method === "GET" && url.pathname.startsWith(tablePrefix)) {
-    const points = url.pathname.slice(tablePrefix.length).split(";");
-    const matrix = (metric) => points.map((from, row) => points.map((to, column) =>
-      row === column ? 0 : routes.get(`${from};${to}`)?.[metric] ?? null));
-    respond(response, 200, { code: "Ok", distances: matrix("distance"), durations: matrix("duration") });
-    return;
-  }
   if (request.method === "GET" && url.pathname.startsWith(routePrefix)) {
     const route = routes.get(url.pathname.slice(routePrefix.length));
     respond(response, route ? 200 : 400, route ? { code: "Ok", routes: [route] } : { code: "NoRoute" });

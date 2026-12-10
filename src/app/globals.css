@@ -23,20 +23,3 @@ body {
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
-
-.gas-panel { @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5; }
-.gas-field { @apply grid gap-1 text-sm font-medium text-slate-700; }
-.gas-field :is(input:not([type=checkbox]),select,textarea) { @apply min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-950; }
-.gas-button { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50; }
-.gas-primary, .gas-button[aria-pressed=true] { @apply border-teal-800 bg-teal-800 text-white hover:bg-teal-900; }
-.gas-tag { @apply inline-flex w-fit items-center gap-1 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900; }
-.gas-map-price { @apply block rounded-full border-2 border-white bg-teal-800 px-2 py-1 text-center text-xs font-bold whitespace-nowrap text-white shadow-md; }
-.gas-map-price.is-unavailable { @apply bg-slate-700; }
-.gas-map-price.is-recommended { @apply bg-teal-950 ring-2 ring-emerald-400; }
-.gas-map-price.is-selected { @apply bg-amber-300 text-slate-950; }
-.gas-map-flag { @apply ml-0.5 inline-block min-w-3 rounded-sm px-0.5 text-[10px] leading-4 text-white; }
-.gas-map-flag-recommended { @apply bg-emerald-700; }
-.gas-map-flag-cheapest { @apply bg-violet-700; }
-.gas-map-flag-nearest { @apply bg-blue-700; }
-.gas-map-ad { @apply grid size-8 place-items-center rounded-full border-2 border-white bg-indigo-800 text-white shadow-md; }
-.gas-public :focus-visible, .gas-panel :focus-visible { @apply outline-2 outline-offset-2 outline-teal-700; }

@@ -24,7 +24,7 @@ import {
 } from "@/lib/auth/errors";
 import { useOAuthHashError } from "@/lib/auth/use-oauth-error";
 import { ensureClientProfile } from "@/lib/auth/client-profile";
-import { getRedirectPathByRole, getSafeNextPath } from "@/lib/auth/roles";
+import { getRedirectPathByRole } from "@/lib/auth/roles";
 import { GoogleAuthButton } from "@/components/auth/GoogleAuthButton";
 import type { RegisterableRole } from "@/types/database";
 
@@ -60,8 +60,6 @@ const ROLE_OPTIONS: {
 export function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = getSafeNextPath(searchParams.get("next"));
-  const loginPath = nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login";
 
   const callbackError = mapCallbackErrorParam(
     searchParams.get("error"),
@@ -124,7 +122,6 @@ export function RegisterForm() {
       const callbackUrl = new URL("/auth/callback", window.location.origin);
       callbackUrl.searchParams.set("source", "register");
       callbackUrl.searchParams.set("role", parsed.data.role);
-      if (nextPath) callbackUrl.searchParams.set("next", nextPath);
 
       const { data, error } = await supabase.auth.signUp({
         email: parsed.data.email,
@@ -164,7 +161,7 @@ export function RegisterForm() {
           parsed.data.fullName
         );
 
-        router.push(nextPath ?? getRedirectPathByRole(effectiveRole));
+        router.push(getRedirectPathByRole(effectiveRole));
         router.refresh();
         return;
       }
@@ -209,7 +206,7 @@ export function RegisterForm() {
             <span>{confirmationMessage}</span>
           </div>
           <Link
-            href={loginPath}
+            href="/login"
             className="inline-block font-semibold text-[#0F766E] underline underline-offset-2 hover:text-[#115E59]"
           >
             Ir a iniciar sesión
@@ -310,7 +307,6 @@ export function RegisterForm() {
       <GoogleAuthButton
         source="register"
         role={role}
-        nextPath={nextPath}
         disabled={isSubmitting}
         onError={(msg) => {
           setDismissedUrlError(true);
@@ -465,7 +461,7 @@ export function RegisterForm() {
       <p className="text-center text-sm text-slate-600">
         ¿Ya tienes una cuenta?{" "}
         <Link
-          href={loginPath}
+          href="/login"
           className="font-semibold text-[#0F766E] hover:text-[#115E59] hover:underline"
         >
           Inicia sesión aquí

@@ -36,7 +36,7 @@ export async function ensureClientProfile(
       .select("role")
       .maybeSingle();
 
-    return insertedProfile?.role ?? "CONDUCTOR";
+    return insertedProfile?.role ?? fallbackRole;
   }
 
   let effectiveRole: UserRole = existingProfile.role;

@@ -23,7 +23,7 @@ export async function createClient() {
             });
           } catch {
             // En Server Components las cookies son de solo lectura;
-            // el proxy se encarga de refrescar y persistir la sesión.
+            // el middleware se encarga de refrescar y persistir la sesión.
           }
         },
       },

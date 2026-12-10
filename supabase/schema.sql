@@ -6,9 +6,6 @@
 -- 1. Extensiones requeridas
 CREATE EXTENSION IF NOT EXISTS postgis;
 
--- Este archivo prepara el esquema base del Sprint 1.
--- Para Release 2, ejecutar después supabase/migrations en orden de versión.
-
 -- 2. Tipos enumerados (Enums)
 DO $$
 BEGIN

@@ -1,86 +1,154 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { RoleDashboardShell } from "@/components/auth/RoleDashboardShell";
-import { ReleaseForm } from "@/components/stations/ReleaseForm";
+import { ClipboardCheck, ShieldCheck, Users } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth/rbac";
 import { getRoleLabel } from "@/lib/auth/roles";
-import { FUEL_LABELS, formatFuelPrice, formatPriceUpdate } from "@/lib/fuel-prices/comparator";
-import { createClient } from "@/lib/supabase/server";
 import { getSuperAdminNavLinks } from "@/lib/super-admin/navigation";
-import { stationReportTopics } from "@/lib/release-2/public-data";
-import { assignRole, resolveReport } from "../release-2/actions";
+import { RoleDashboardShell } from "@/components/auth/RoleDashboardShell";
 
-async function Audit({ searchParams }: { searchParams: Promise<{ cuenta?: string }> }) {
-  const session = await requireRole(["SUPER_ADMIN"], { loginNextPath: "/super-admin/auditoria" });
-  const { cuenta } = await searchParams;
-  const search = typeof cuenta === "string" ? cuenta.trim().replace(/[%_]/g, "").slice(0, 100) : "";
+async function AuditoriaGlobalContent() {
+  const session = await requireRole(["SUPER_ADMIN"], {
+    loginNextPath: "/super-admin/auditoria",
+    deniedFromPath: "/super-admin/auditoria",
+  });
+
   const supabase = await createClient();
-  let profilesQuery = supabase.from("profiles").select("id,email,full_name,role").order("created_at", { ascending: false }).limit(40);
-  if (search) profilesQuery = profilesQuery.ilike("email", `%${search}%`);
-  const [profiles, reports, details] = await Promise.all([
-    profilesQuery,
-    supabase.from("price_confirmations").select("id,station_id,fuel_type,reported_price,is_accurate,comment,created_at,resolved_at,resolution")
-      .order("resolved_at", { ascending: true, nullsFirst: true }).order("created_at", { ascending: false }).limit(50),
-    supabase.from("station_information_reports").select("id,station_id,topic,description,created_at,resolved_at,resolution")
-      .order("resolved_at", { ascending: true, nullsFirst: true }).order("created_at", { ascending: false }).limit(50),
+  const [profilesRes, confirmationsRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, email, full_name, role, created_at")
+      .order("created_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("price_confirmations")
+      .select("id, station_id, fuel_type, reported_price, is_accurate, created_at")
+      .order("created_at", { ascending: false })
+      .limit(20),
   ]);
-  return <RoleDashboardShell session={session} panelTitle="Usuarios y actividad comunitaria"
-    panelSubtitle="Administra roles y resuelve reportes de precios."
-    accentRole="SUPER_ADMIN" highlights={[]} navLinks={getSuperAdminNavLinks("/super-admin/auditoria")}>
-    <div className="grid gap-4 lg:grid-cols-2">
-      <section className="gas-panel space-y-3">
-        <h2 className="text-lg font-bold">Usuarios</h2>
-        <form className="flex flex-wrap items-end gap-2"><label className="gas-field flex-1">Buscar por correo<input name="cuenta" defaultValue={search} /></label>
-          <button className="gas-button">Buscar</button></form>
-        {profiles.error ? <p role="alert">No se pudieron consultar las cuentas.</p> : !profiles.data.length ? <p>No se encontraron cuentas.</p>
-          : profiles.data.map(profile => <article key={profile.id} className="space-y-2 rounded-xl border border-slate-200 p-3">
-            <div><h3 className="break-all font-semibold">{profile.full_name || profile.email}</h3>
-              <p className="break-all text-sm text-slate-600">{profile.email} · {getRoleLabel(profile.role)}</p></div>
-            {profile.id !== session.userId && <details><summary className="cursor-pointer text-sm font-semibold text-teal-800">Cambiar rol</summary>
-              <div className="pt-2"><ReleaseForm action={assignRole} label="Actualizar rol">
-                <input type="hidden" name="target" value={profile.id} />
-                <label className="gas-field">Rol<select name="assigned_role" defaultValue={profile.role}>
-                  <option value="CONDUCTOR">Conductor</option><option value="ADMIN_GRIFO">Administrador de grifo</option><option value="SUPER_ADMIN">Superadministrador</option>
-                </select></label>
-              </ReleaseForm></div>
-            </details>}
-          </article>)}
-      </section>
-      <div className="grid gap-4">
-      <section className="gas-panel space-y-3">
-        <h2 className="text-lg font-bold">Reportes sobre fichas de estaciones</h2>
-        {details.error ? <p role="alert">No se pudieron consultar los reportes de fichas.</p> : !details.data.length ? <p>Sin reportes de fichas.</p> :
-          details.data.map(report => <article key={report.id} className="space-y-2 rounded-xl border border-slate-200 p-3">
-            <h3 className="font-semibold">{stationReportTopics[report.topic]} · {report.resolved_at ? "Resuelto" : "Abierto"}</h3>
-            <p className="text-sm">{report.description} · {formatPriceUpdate(report.created_at)}</p>
-            <Link className="text-sm font-semibold text-teal-800 underline" href={`/precios?estacion=${report.station_id}`}>Abrir ficha pública del grifo</Link>
-            {report.resolution && <p className="text-sm">Resolución · {report.resolution}</p>}
-            {!report.resolved_at && <ReleaseForm action={resolveReport} label="Resolver reporte de ficha">
-              <input type="hidden" name="target" value={report.id} /><input type="hidden" name="type" value="station" />
-              <label className="gas-field">Resolución<textarea name="resolution_note" rows={2} required minLength={3} maxLength={300} /></label>
-            </ReleaseForm>}
-          </article>)}
-      </section>
-      <section className="gas-panel space-y-3">
-        <h2 className="text-lg font-bold">Confirmaciones y reportes</h2>
-        {reports.error ? <p role="alert">No se pudo consultar la actividad.</p> : !reports.data.length ? <p>Sin actividad comunitaria.</p>
-          : reports.data.map(report => <article key={report.id} className="space-y-2 rounded-xl border border-slate-200 p-3">
-            <h3 className="font-semibold">{report.is_accurate ? "Confirmación" : report.resolved_at ? "Reporte resuelto" : "Reporte abierto"}</h3>
-            <p className="text-sm">{FUEL_LABELS[report.fuel_type]} · {formatFuelPrice(report.reported_price)} · {formatPriceUpdate(report.created_at)}</p>
-            <Link className="text-sm font-semibold text-teal-800 underline" href={`/precios?estacion=${report.station_id}`}>Abrir ficha pública del grifo</Link>
-            {report.comment && <p className="text-sm">{report.comment}</p>}
-            {report.resolution && <p className="text-sm">Resolución · {report.resolution}</p>}
-            {!report.is_accurate && !report.resolved_at && <ReleaseForm action={resolveReport} label="Resolver reporte">
-              <input type="hidden" name="target" value={report.id} />
-              <label className="gas-field">Resolución<textarea name="resolution_note" rows={2} required minLength={3} maxLength={300} /></label>
-            </ReleaseForm>}
-          </article>)}
-      </section>
+
+  const profiles = profilesRes.data ?? [];
+  const confirmations = confirmationsRes.data ?? [];
+
+  return (
+    <RoleDashboardShell
+      session={session}
+      panelTitle="Auditoría Global de Plataforma"
+      panelSubtitle="Ruta exclusiva para SUPER_ADMIN. Supervisa cuentas RBAC y confirmaciones comunitarias de precios."
+      accentRole="SUPER_ADMIN"
+      highlights={[]}
+      navLinks={getSuperAdminNavLinks("/super-admin/auditoria")}
+    >
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-indigo-700" aria-hidden="true" />
+              <h2 className="text-base font-bold text-[#0F172A]">
+                Cuentas recientes (RBAC)
+              </h2>
+            </div>
+            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
+              {profiles.length}
+            </span>
+          </div>
+
+          {profiles.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-500">
+              No se encontraron perfiles para auditar.
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-2.5">
+              {profiles.map((profile) => (
+                <li
+                  key={profile.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[#0F172A]">
+                      {profile.full_name || "Sin nombre"}
+                    </p>
+                    <p className="truncate text-xs text-slate-500">
+                      {profile.email}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F172A]">
+                    {getRoleLabel(profile.role)} ({profile.role})
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <ClipboardCheck
+                className="h-5 w-5 text-[#0F766E]"
+                aria-hidden="true"
+              />
+              <h2 className="text-base font-bold text-[#0F172A]">
+                Confirmaciones comunitarias
+              </h2>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-[#0F766E]">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              {confirmations.length}
+            </span>
+          </div>
+
+          {confirmations.length === 0 ? (
+            <p className="mt-4 text-sm text-slate-500">
+              Aún no hay reportes comunitarios registrados en{" "}
+              <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">
+                public.price_confirmations
+              </code>
+              .
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-2.5">
+              {confirmations.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3"
+                >
+                  <div>
+                    <p className="text-sm font-bold text-[#0F172A]">
+                      {item.fuel_type} · S/ {Number(item.reported_price).toFixed(2)}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {new Date(item.created_at).toLocaleString("es-PE")}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                      item.is_accurate
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-rose-200 bg-rose-50 text-rose-800"
+                    }`}
+                  >
+                    {item.is_accurate ? "Coincide" : "Discrepancia"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
-    </div>
-  </RoleDashboardShell>;
+    </RoleDashboardShell>
+  );
 }
 
-export default function Page({ searchParams }: { searchParams: Promise<{ cuenta?: string }> }) {
-  return <Suspense fallback={<main className="gas-panel m-4" role="status">Cargando auditoría…</main>}><Audit searchParams={searchParams} /></Suspense>;
+export default function AuditoriaGlobalPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F8FAFC] p-6">
+          <div className="mx-auto h-64 max-w-5xl animate-pulse rounded-3xl border border-[#E2E8F0] bg-white" />
+        </div>
+      }
+    >
+      <AuditoriaGlobalContent />
+    </Suspense>
+  );
 }

@@ -47,17 +47,15 @@ export async function updateProfileAction(input: {
   const preferredDistrict: HuamangaDistrict | null =
     parsed.data.preferredDistrict;
 
-  const { data: updated, error } = await supabase
+  const { error } = await supabase
     .from("profiles")
     .update({
       full_name: parsed.data.fullName,
       preferred_district: preferredDistrict,
     })
-    .eq("id", session.userId)
-    .select("id")
-    .maybeSingle();
+    .eq("id", session.userId);
 
-  if (error || !updated) {
+  if (error) {
     return {
       success: false,
       message:

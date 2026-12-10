@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { sanitizeRegisterableRole } from "@/lib/auth/roles";
 import type { ProfileRow, UserRole } from "@/types/database";
 
 export interface AuthenticatedSession {
@@ -52,7 +53,7 @@ export async function getAuthenticatedSession(): Promise<AuthenticatedSession | 
   const avatarUrl = profile?.avatar_url || metadataAvatar;
 
   const role: UserRole =
-    profile?.role ?? "CONDUCTOR";
+    profile?.role ?? sanitizeRegisterableRole(metadata?.role);
 
   return {
     userId: user.id,

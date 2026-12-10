@@ -48,6 +48,28 @@ try {
   await desktop.getByRole("region", { name: "Ficha de DEMO · Horizonte" }).waitFor();
   console.log("OK · Búsqueda, filtros, estado vacío y distancias de la demostración");
 
+  const origins = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  origins.on("pageerror", error => errors.push(error.stack ?? error.message));
+  await origins.goto(`${demoUrl}/precios`);
+  await origins.getByRole("region", { name: "Listado de grifos" }).getByRole("button", { name: /DEMO · Horizonte/ }).waitFor();
+  await origins.getByRole("button", { name: "Ahorro", exact: true }).click();
+  const calculate = origins.getByRole("button", { name: "Calcular mi ahorro" });
+  await calculate.click();
+  await origins.getByText("Indica tu punto de partida con el GPS o en el mapa.").waitFor();
+  await origins.getByRole("button", { name: "Elegir en el mapa" }).click();
+  const picker = origins.getByRole("region", { name: "Mapa para elegir el origen" });
+  await picker.locator(".leaflet-container").click();
+  await origins.getByText(/^Origen seleccionado/).waitFor();
+  assert.equal(await origins.getByRole("article", { name: "Grifo recomendado" }).count(), 0);
+  await origins.getByRole("button", { name: "Usar mi GPS" }).click();
+  await origins.route("**/rest/v1/rpc/get_public_fuel_prices**", async route => {
+    if (route.request().method() === "OPTIONS") return route.continue();
+    await route.fulfill({ json: [], headers: { "Access-Control-Allow-Origin": demoUrl } });
+  });
+  await origins.getByRole("combobox", { name: /^Combustible/ }).selectOption("GNV");
+  await origins.getByText(/No hay grifos con este combustible disponible/).waitFor();
+  console.log("OK · Origen dentro de la calculadora y estados sin ubicación ni stock");
+
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   mobile.on("pageerror", error => errors.push(error.stack ?? error.message));
   await mobile.goto(`${demoUrl}/precios`);
@@ -73,15 +95,34 @@ try {
   assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "La vista móvil se desborda.");
   if (evidence) await mobile.screenshot({ path: join(evidence, "ficha-movil.png"), style: screenshotStyle });
   await detail.getByRole("button", { name: "Calcular ahorro" }).click();
-  await mobile.getByLabel("Rendimiento del vehículo (km/gal)").fill("35");
-  await mobile.getByLabel("Precio de referencia del combustible (S/ por gal)").fill("15");
-  await mobile.getByRole("status").filter({ hasText: "Más conveniente ·" }).waitFor();
-  await mobile.getByRole("button", { name: "Presupuesto fijo" }).click();
-  await mobile.getByRole("status").filter({ hasText: "adicionales" }).waitFor();
+  const recommendation = mobile.getByRole("article", { name: "Grifo recomendado" });
+  const submit = mobile.getByRole("button", { name: "Calcular mi ahorro" });
+  assert.equal(await recommendation.count(), 0);
+  await mobile.getByLabel("Tipo de vehículo").selectOption("Motocicleta");
+  await mobile.getByText(/Rendimiento orientativo · 105 km\/galón · Referencia S\//).waitFor();
+  assert.equal(await mobile.getByLabel("Rendimiento del vehículo (km/galón)").isVisible(), false);
+  await submit.click();
+  await recommendation.waitFor();
+  for (const metric of ["Precio por galón", "Distancia por carretera", "Costo de desplazamiento", "Costo de compra", "Costo total", "Ahorro estimado"]) {
+    await recommendation.getByText(metric, { exact: true }).waitFor();
+  }
+  await mobile.getByRole("region", { name: "Comparación de grifos" }).waitFor();
+  assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "La calculadora móvil se desborda.");
+  const directions = mobile.waitForResponse(response => response.url().endsWith("/api/precios/ruta"));
+  await recommendation.getByRole("button", { name: "Cómo llegar", exact: true }).click();
+  assert.equal((await directions).status(), 200);
+  await mobile.getByRole("button", { name: "Ahorro", exact: true }).click();
+  await mobile.getByText("Opciones avanzadas").click();
+  await mobile.getByLabel("Rendimiento del vehículo (km/galón)").fill("35");
+  await mobile.getByText("Vuelve a calcular para aplicar los cambios.").waitFor();
+  await mobile.getByLabel("Modo de cálculo").selectOption("budget");
+  await submit.click();
+  await recommendation.getByText(/Compras .* con el saldo/).waitFor();
   if (evidence) await mobile.screenshot({ path: join(evidence, "ahorro-movil.png"), fullPage: true, style: screenshotStyle });
   await mobile.getByRole("combobox", { name: /Recorrido/i }).selectOption("round");
-  await mobile.getByText(/Las estaciones sin ruta disponible no entran en el cálculo/).waitFor();
-  console.log("OK · Ficha móvil, ruta, Google Maps, presupuesto y ausencia de retorno");
+  await submit.click();
+  await mobile.getByText(/No hay rutas utilizables dentro del alcance y el presupuesto/).waitFor();
+  console.log("OK · Cálculo explícito, referencia estimada, comparación móvil, Cómo llegar y ausencia de retorno");
 
   const live = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   live.on("pageerror", error => errors.push(error.stack ?? error.message));

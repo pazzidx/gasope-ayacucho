@@ -71,17 +71,17 @@ function StationMarkers({ results, selected, recommended, onSelect }: {
   });
 }
 
-export default function FuelPriceMap({ results, ads, origin, selected, recommended, route, onSelect, onAd, demo, focus, choosing, onOrigin }: {
+export default function FuelPriceMap({ results, ads, origin, selected, recommended, route, onSelect, onAd, demo, focus, choosing, onOrigin, compact = false }: {
   results: MappedStation[]; ads: PublicAd[]; origin: Coordinates | null; selected: string | null; recommended?: string;
   route: DrivingRoute | null; onSelect: (id: string) => void; onAd: (ad: PublicAd) => void;
-  demo: boolean; focus: number; choosing: boolean; onOrigin: (point: Coordinates) => void;
+  demo: boolean; focus: number; choosing: boolean; onOrigin: (point: Coordinates) => void; compact?: boolean;
 }) {
   const [tileError, setTileError] = useState(false);
   const line = useMemo(() => route?.geometry.coordinates.map(
     ([longitude, latitude]): LatLngTuple => [latitude, longitude],
   ), [route]);
   return <div className="relative">
-    <MapContainer className={`isolate h-[23rem] w-full bg-[#e7eee9] sm:h-[35rem] ${choosing ? "cursor-crosshair!" : ""}`}
+    <MapContainer className={`isolate w-full bg-[#e7eee9] ${compact ? "h-56 sm:h-72" : "h-[23rem] sm:h-[35rem]"} ${choosing ? "cursor-crosshair!" : ""}`}
       center={position(origin ?? HUAMANGA_CENTER)} zoom={13} scrollWheelZoom={false}
       zoomAnimation={false} markerZoomAnimation={false} fadeAnimation={false}>
       <TileLayer url={demo ? "/demo-map-grid.svg" : "https://tile.openstreetmap.org/{z}/{x}/{y}.png"}

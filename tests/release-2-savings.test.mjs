@@ -1,12 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { convertFuel, rankSavings } from "../src/lib/release-2/savings.ts";
+import { convertFuel, medianFuelPrice, rankSavings } from "../src/lib/release-2/savings.ts";
 import { readRoadTable } from "../src/lib/fuel-prices/routes.ts";
 
 const road = (distanceKm, returnKm = distanceKm) => ({ distanceKm, durationMinutes: 8, returnKm });
 const settings = { mode: "volume", amount: 5, inputUnit: "gal", priceUnit: "gal", efficiency: 35, referencePrice: 15, maxKm: 20, roundTrip: false };
 const a = { id: "A", price: 14.5, road: road(10, 12) };
 const b = { id: "B", price: 15, road: road(1, 2) };
+
+test("usa la mediana de precios válidos y conserva la precisión en céntimos", () => {
+  const published = [995, 14.25, 14.75, 15.25, 15.75];
+  assert.equal(medianFuelPrice(published), 15.25);
+  assert.equal(medianFuelPrice([0, -1, Infinity, NaN, 14.24, 14.25]), 14.25);
+  assert.equal(medianFuelPrice([]), null);
+  assert.deepEqual(published, [995, 14.25, 14.75, 15.25, 15.75]);
+});
 
 test("recomienda B por costo total y reproduce el ejemplo del informe", () => {
   const ranked = rankSavings([a, b], settings);

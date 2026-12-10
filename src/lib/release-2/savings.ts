@@ -21,6 +21,14 @@ export function convertFuel(amount: number, from: FuelUnit, to: FuelUnit) {
 const positive = (value: number) => Number.isFinite(value) && value > 0;
 const nonnegative = (value: number) => Number.isFinite(value) && value >= 0;
 
+export function medianFuelPrice(prices: readonly number[]) {
+  const sorted = prices.filter(positive).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const middle = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  return Math.round((median + Number.EPSILON) * 100) / 100;
+}
+
 export function rankSavings(
   stations: readonly { id: string; price: number; road?: RoadTrip }[],
   settings: Settings,

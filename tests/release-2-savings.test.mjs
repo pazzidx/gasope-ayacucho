@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { convertFuel, rankSavings } from "../src/lib/release-2/savings.ts";
+import { readRoadTable } from "../src/lib/fuel-prices/routes.ts";
+
+const road = (distanceKm, returnKm = distanceKm) => ({ distanceKm, durationMinutes: 8, returnKm });
+const settings = { mode: "volume", amount: 5, inputUnit: "gal", priceUnit: "gal", efficiency: 35, referencePrice: 15, maxKm: 20, roundTrip: false };
+const a = { id: "A", price: 14.5, road: road(10, 12) };
+const b = { id: "B", price: 15, road: road(1, 2) };
+
+test("recomienda B por costo total y reproduce el ejemplo del informe", () => {
+  const ranked = rankSavings([a, b], settings);
+  assert.deepEqual(ranked.map(row => [row.id, row.total.toFixed(2)]), [["B", "75.43"], ["A", "76.79"]]);
+});
+
+test("convierte litros y galones, con rendimiento por unidad del precio", () => {
+  assert.equal(convertFuel(1, "gal", "L"), 3.785411784);
+  assert.equal(convertFuel(3.785411784, "L", "gal"), 1);
+  assert.ok(Number.isNaN(convertFuel(1, "m³", "L")));
+  assert.equal(rankSavings([b], { ...settings, inputUnit: "L", amount: 3.785411784 })[0].supplyCost, 15);
+});
+
+test("presupuesto fijo separa desplazamiento, combustible adquirido y beneficio neto", () => {
+  const [best] = rankSavings([a, b], { ...settings, mode: "budget", amount: 75 });
+  assert.equal(best.id, "B");
+  assert.equal(best.total, 75);
+  assert.equal(best.volume, (75 - best.travelCost) / 15);
+  assert.deepEqual(rankSavings([a], { ...settings, mode: "budget", amount: 1 }), []);
+});
+
+test("ida y vuelta usa la ruta de retorno y excluye un retorno ausente", () => {
+  const ranked = rankSavings([a, b, { ...b, id: "C", road: road(0, null) }], { ...settings, roundTrip: true });
+  assert.deepEqual(ranked.map(row => row.id), ["B", "A"]);
+  assert.equal(ranked[0].consumed, 3 / 35);
+});
+
+test("descarta inválidos, distancias fuera de rango y estaciones sin ruta", () => {
+  assert.deepEqual(rankSavings([a, b], { ...settings, efficiency: 0 }), []);
+  assert.deepEqual(rankSavings([a, b], { ...settings, amount: Infinity }), []);
+  assert.deepEqual(rankSavings([a, { ...b, road: undefined }, { ...b, price: -1 }], { ...settings, maxKm: 5 }), []);
+});
+
+test("resuelve empates por distancia, precio e identificador estable", () => {
+  assert.deepEqual(rankSavings([{ ...b, id: "Z" }, b], settings).map(row => row.id), ["B", "Z"]);
+});
+
+test("OSRM conserva la dirección, la duración y las rutas ausentes", () => {
+  assert.deepEqual(readRoadTable({
+    code: "Ok",
+    distances: [[0, 1000, null], [2000, 0, null], [null, null, 0]],
+    durations: [[0, 60, null], [120, 0, null], [null, null, 0]],
+  }, 2), [{ distanceKm: 1, durationMinutes: 1, returnKm: 2 }, null]);
+  assert.throws(() => readRoadTable({ code: "Ok", distances: [[0]], durations: [[0]] }, 2));
+});

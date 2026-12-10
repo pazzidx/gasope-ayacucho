@@ -45,6 +45,14 @@ const api = createServer(async (request, response) => {
     return;
   }
   const routePrefix = "/osrm/route/v1/driving/";
+  const tablePrefix = "/osrm/table/v1/driving/";
+  if (request.method === "GET" && url.pathname.startsWith(tablePrefix)) {
+    const points = url.pathname.slice(tablePrefix.length).split(";");
+    const matrix = (metric) => points.map((from, row) => points.map((to, column) =>
+      row === column ? 0 : routes.get(`${from};${to}`)?.[metric] ?? null));
+    respond(response, 200, { code: "Ok", distances: matrix("distance"), durations: matrix("duration") });
+    return;
+  }
   if (request.method === "GET" && url.pathname.startsWith(routePrefix)) {
     const route = routes.get(url.pathname.slice(routePrefix.length));
     respond(response, route ? 200 : 400, route ? { code: "Ok", routes: [route] } : { code: "NoRoute" });

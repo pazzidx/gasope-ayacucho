@@ -1,10 +1,63 @@
 import { z } from "zod";
 
-const coordinates = z.strictObject({
+export const coordinates = z.strictObject({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
 });
 export const routeRequest = z.strictObject({ origin: coordinates, destination: coordinates });
+export const roadTableRequest = z.strictObject({
+  origin: coordinates,
+  destinations: z.array(coordinates).min(1).max(24),
+});
+const metric = z.number().nonnegative().nullable();
+export const roadMetrics = z.object({
+  distanceKm: z.number().nonnegative(),
+  durationMinutes: z.number().nonnegative(),
+  returnKm: metric,
+});
+export const roadTableResult = z.array(roadMetrics.nullable()).max(24);
+export const osrmTableResult = z.object({
+  code: z.literal("Ok"),
+  distances: z.array(z.array(metric)),
+  durations: z.array(z.array(metric)),
+});
+
+export const DEFAULT_OSRM_BASE = "https://routing.openstreetmap.de/routed-car";
+
+function osrmBase(base: string) {
+  const endpoint = new URL(base);
+  if (!["https:", "http:"].includes(endpoint.protocol) || endpoint.username || endpoint.password
+    || endpoint.search || endpoint.hash) throw new TypeError("Invalid OSRM base URL");
+  return `${base.replace(/\/+$/, "")}/`;
+}
+
+const pair = (point: z.infer<typeof coordinates>) =>
+  `${point.longitude.toFixed(6)},${point.latitude.toFixed(6)}`;
+
+export function buildRoadTableUrl(base: string, { origin, destinations }: z.infer<typeof roadTableRequest>) {
+  const url = new URL(`table/v1/driving/${[origin, ...destinations].map(pair).join(";")}`, osrmBase(base));
+  url.searchParams.set("annotations", "duration,distance");
+  return url;
+}
+
+export function readRoadTable(data: unknown, count: number) {
+  const { distances, durations } = osrmTableResult.parse(data);
+  if ([distances, durations].some(matrix =>
+    matrix.length !== count + 1 || matrix.some(row => row.length !== count + 1))) {
+    throw new Error("Invalid OSRM matrix dimensions");
+  }
+  return Array.from({ length: count }, (_, index) => {
+    const i = index + 1;
+    const distance = distances[0][i];
+    const duration = durations[0][i];
+    const back = distances[i][0];
+    return distance === null || duration === null ? null : {
+      distanceKm: distance / 1000,
+      durationMinutes: duration / 60,
+      returnKm: back === null ? null : back / 1000,
+    };
+  });
+}
 
 const linestring = z.object({
   type: z.literal("LineString"),
@@ -23,14 +76,7 @@ export const osrmResponse = z.discriminatedUnion("code", [
 ]);
 
 export function buildOsrmUrl(base: string, { origin, destination }: z.infer<typeof routeRequest>) {
-  const endpoint = new URL(base);
-  if (!["https:", "http:"].includes(endpoint.protocol) || endpoint.username || endpoint.password
-    || endpoint.search || endpoint.hash) {
-    throw new TypeError("Invalid OSRM base URL");
-  }
-  const pair = (point: z.infer<typeof coordinates>) =>
-    `${point.longitude.toFixed(6)},${point.latitude.toFixed(6)}`;
-  const url = new URL(`route/v1/driving/${pair(origin)};${pair(destination)}`, `${base.replace(/\/+$/, "")}/`);
+  const url = new URL(`route/v1/driving/${pair(origin)};${pair(destination)}`, osrmBase(base));
   url.search = "overview=simplified&geometries=geojson&steps=false&alternatives=false";
   return url;
 }

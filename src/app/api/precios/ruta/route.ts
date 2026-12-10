@@ -1,7 +1,6 @@
 import { distanceKm, HUAMANGA_CENTER } from "@/lib/fuel-prices/comparator";
-import { buildOsrmUrl, createRouteLimiter, JsonBodyTooLarge, osrmResponse, readBoundedJson, routeRequest } from "@/lib/fuel-prices/routes";
+import { buildOsrmUrl, createRouteLimiter, DEFAULT_OSRM_BASE, JsonBodyTooLarge, osrmResponse, readBoundedJson, routeRequest } from "@/lib/fuel-prices/routes";
 
-const DEFAULT_OSRM_BASE = "https://routing.openstreetmap.de/routed-car";
 const MAX_REQUEST_BYTES = 1024;
 const MAX_RESPONSE_BYTES = 1024 * 1024;
 const reserveRoute = createRouteLimiter(4, 4);

@@ -25,9 +25,21 @@ El 10 de diciembre de 2026, el SQL Editor devolvió las 228 filas del informe co
 
 La [prevalidación desde SQL Editor](../supabase/release-2-preflight-dashboard.sql) confirmó 6 estaciones, 16 precios, 12 perfiles, 2 confirmaciones y 2 suscripciones. Hay 0 ofertas flash y 0 anuncios, incluidos vigentes y programados. La regla remota aplica seis horas por usuario, estación y combustible y exige que la estación esté aprobada. La migración 001 conserva la ventana y ese alcance para el cliente de Sprint 1 y la RPC del Release 2. Las cuatro migraciones y sus pruebas de integración pasaron en una base local con la regla remota reproducida. El rol de SQL Editor tiene permiso de inserción sobre `storage.buckets` y carece de permiso para asumir `supabase_storage_admin`. La capacidad de instalar las políticas de objetos sigue pendiente de comprobación en el servicio gestionado.
 
-Falta constatar un punto de recuperación en **Database → Backups**. Registrar la fecha, el tipo y las opciones disponibles antes de cualquier cambio. La comprobación de recuperación se hace fuera del proyecto compartido. [Respaldos de Supabase](https://supabase.com/docs/guides/platform/backups).
+El panel **Database → Backups** confirma plan Free, sin respaldo programado ni descarga. La alternativa para esta intervención es el respaldo lógico parcial descargado desde SQL Editor. Aún falta obtener y verificar la copia del proyecto compartido. [Respaldos de Supabase](https://supabase.com/docs/guides/platform/backups).
 
 Tras cada migración aprobada y aplicada, ejecutar únicamente su bloque de [release-2-verify-dashboard.sql](../supabase/release-2-verify-dashboard.sql) y comparar con los conteos previos.
+
+### Recuperación en el plan Free
+
+- **Respaldo parcial del Release 2.** La [consulta de respaldo](../supabase/release-2-backup-dashboard.sql) devuelve una única fila con dos paquetes y sus firmas en una misma captura. Guarda los registros de las siete tablas públicas auditadas, las funciones reemplazadas, las columnas, restricciones, permisos, triggers y políticas pertinentes. El paquete de estructura está separado de los registros para generar la reversión sin incorporar datos personales.
+- **Respaldo completo del proyecto.** Requiere una exportación autorizada de la base y la recuperación de los servicios asociados. El CSV parcial deja fuera los usuarios y credenciales de Auth, los objetos binarios de Storage, otras tablas y la configuración de la plataforma. [Respaldos de Supabase](https://supabase.com/docs/guides/platform/backups).
+- **Acción en el panel.** Ejecutar únicamente la consulta de respaldo y descargar su resultado como CSV, sin editarlo, a una carpeta privada fuera del repositorio. El CSV contiene registros de la aplicación. Compartir solo su ruta en la máquina para que se verifiquen las firmas, los conteos y una restauración aislada. Mantener la copia fuera de Git y del chat.
+- **Reversión de estructuras.** [El generador local](../supabase/release-2-recovery.py) produce un SQL ejecutable a partir del respaldo validado y de la [plantilla de reversión](../supabase/release-2-rollback-dashboard.sql). La reversión restablece las definiciones y el acceso de Sprint 1, retira los triggers y accesos incorporados por R2 y conserva las tablas, columnas, archivos y registros nuevos. Si hay anuncios con categorías que Sprint 1 no acepta, la reversión se detiene para conciliación. El esquema que resulta requiere una migración de reconciliación para reactivar R2.
+- **Recuperación de registros.** La [plantilla de restauración](../supabase/release-2-restore-data.sql) inserta únicamente IDs faltantes. Si un ID ya existe con datos distintos, la operación se detiene sin sobrescribirlos. En el clon se necesita el esquema compatible y las identidades de Auth que actúan como claves foráneas. El paquete de datos se usa solo en una restauración controlada.
+
+Los cuatro archivos de recuperación son herramientas de respaldo y reversión. Cualquier ejecución de recuperación en el proyecto compartido exige revisión y autorización específica.
+
+El ensayo aislado de recuperación partió de registros sintéticos en las siete tablas. Se verificaron la restauración en un clon, el reintento sin duplicados, el rechazo de registros en conflicto y la reversión tras las cuatro migraciones. La comparación confirmó que se recuperaron las definiciones previas de funciones, permisos, políticas, restricciones y triggers y que se conservaron los registros introducidos después de R2.
 
 ## Backlog y plan
 

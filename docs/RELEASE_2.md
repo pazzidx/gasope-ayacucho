@@ -1,0 +1,164 @@
+# GASOPE Ayacucho · Release 2
+
+Rama de integración `feat/GAS-13-release-2`, creada desde `main` en `7331c1b`. El 10 de diciembre de 2026 se verificó que la referencia remota de `main` apunta al mismo commit. La entrega se ejecuta localmente y queda pendiente de autorización para cambios en el Supabase compartido.
+
+## Backlog y plan
+
+| Línea | Historias del repositorio | Entrega |
+| --- | --- | --- |
+| R2-01 · Acceso y sesión | GAS-9, GAS-10, GAS-13 | Explorador público, permisos de panel por perfil persistido y retorno local después del acceso. |
+| R2-02 · Verificación de datos | GAS-21 | Informe SQL de solo lectura, referencias únicas, normalización de identidad comercial y revisión documentada. |
+| R2-03 · Mapa | GAS-12, GAS-13 | GPS bajo demanda, selección manual, búsqueda, filtros, agrupación, trazado y enlaces a Google Maps. |
+| R2-04 · Recomendación | GAS-16 | Costos, dos modos de compra, conversiones, duración y distancia de la red vial. |
+| R2-05 · Experiencia de uso | GAS-13, GAS-17, GAS-21 | Navegación móvil de cuatro secciones, fichas sobre el mapa, paneles operativos y estados accesibles. |
+| R2-06 · Fichas y reportes | GAS-15, GAS-17, GAS-18, GAS-21 | Horarios, precios, disponibilidad, fotos, servicios, pagos y datos de confianza con moderación. |
+| R2-07 · Sello (HU-04 del informe) | GAS-19, GAS-15, GAS-21 | Criterios persistentes configurables, QR y suspensión o recuperación administrativa. |
+| R2-08 · Anuncios (HU-05 del informe) | GAS-20 | Solicitud, fotos, revisión manual, tarifa semanal, vencimiento y filtros de publicidad. |
+| Administración de planes | GAS-11, GAS-21 | Se conservan S/ 0, S/ 10, S/ 21 y S/ 39. El supervisor puede activar, renovar y cancelar con las reglas de elegibilidad de GAS-11. |
+
+- [x] Auditoría del repositorio y del acceso REST público, confirmación de rama base y pruebas iniciales.
+- [x] Implementación del catálogo, las rutas, la calculadora y los flujos de conductor.
+- [x] Implementación de administración, anuncios, sello y migraciones.
+- [x] Pruebas locales y registro de evidencias.
+- [ ] Comparación del catálogo interno compartido, validación funcional con cuentas autorizadas y visto bueno antes de cualquier migración compartida.
+
+## Migraciones en orden
+
+1. [202612100001 · Estaciones, precios, perfiles y sello](../supabase/migrations/202612100001_release_2_stations.sql). Agrega datos públicos y revisión documentada, permisos mínimos, validación de identidad comercial, proyecciones públicas, sello derivado y confirmaciones de la versión exacta del precio. Cambia el acceso a tablas base mediante las políticas y proyecciones necesarias para propietarios, supervisores y visitantes. Conserva el contrato de `get_public_fuel_prices(fuel_type)` y sus notificaciones.
+2. [202612100002 · Anuncios y fotos](../supabase/migrations/202612100002_release_2_ads_and_media.sql). Extiende `route_ads` con categorías, datos de contacto, revisión, fecha de vencimiento y tarifa. Crea el bucket privado `gasope-media` para fotos JPG, PNG y WebP de hasta 5 MB. Las rutas de Storage distinguen anuncios y estaciones. Los objetos autorizados se leen con URL firmada de cinco minutos. Los anuncios históricos quedan guardados para revisar su vigencia y aprobación antes de publicarlos.
+3. [202612100003 · Administración de suscripciones](../supabase/migrations/202612100003_release_2_subscription_management.sql). Agrega un procedimiento de ejecución con permisos del usuario, RLS de GAS-11, bloqueo por cuenta para actualizar el alcance y vigencia de un mes calendario. Los importes y la lógica de solicitud siguen en el catálogo existente.
+4. [202612100004 · Reportes de fichas](../supabase/migrations/202612100004_release_2_station_reports.sql). Agrega reportes identificados por categoría, un límite de seis horas por conductor y estación, acceso para el conductor y los administradores correspondientes, y resolución por el supervisor.
+
+Las migraciones no incluyen borrados de filas ni inserciones de establecimientos, precios o fotos. Conservan la proyección del Sprint 1 para estaciones históricas aprobadas y marcan como pendientes de verificación documental las que no tienen fuente registrada. El supervisor puede activar el filtro estricto de publicación tras concluir la depuración. Los cambios de identidad o ubicación sobre una estación aprobada la devuelven a revisión. El RUC conserva la unicidad del Sprint 1 y la referencia oficial aporta una segunda clave; los candidatos por nombre y dirección normalizados requieren revisión antes de duplicarlos o corregirlos.
+
+### Revisión previa, aplicación y reversión
+
+1. Ejecutar [release-2-audit.sql](../supabase/release-2-audit.sql) con acceso de lectura al esquema y a los registros. Captura columnas, restricciones, funciones, RLS, grants, triggers y candidatos a depuración. En la proyección REST compartida se consultaron 16 precios públicos de 6 estaciones. Una coincidencia de coordenadas y un nombre con indicio de prueba quedaron para revisión. Con la clave pública, las tablas protegidas devolvieron HTTP 401 / `42501`. Hace falta un acceso de lectura al catálogo interno o la salida de la auditoría para confirmar equivalencia con el esquema del repositorio y revisar estaciones sin precio, pendientes y filas privadas.
+2. Preparar una copia aislada con el esquema real y guardar un respaldo de la base, políticas, grants y metadatos de Storage antes de cualquier cambio compartido. Los scripts históricos GAS-11 y GAS-13 sirven para explicar divergencias. Sobre una base ya en uso se comparan antes de aplicar cualquier arreglo de compatibilidad. No volver a ejecutar `schema.sql` como mecanismo de actualización de una instalación existente.
+3. Después de aprobar la revisión, aplicar cada archivo versionado por separado en el orden indicado. Cada migración tiene su propia transacción y un tiempo máximo breve de espera por bloqueos. Comprobar el resultado después de cada archivo y detener el siguiente ante un error. Registrar los archivos y versiones ejecutados.
+4. Volver a ejecutar la auditoría y confirmar que los totales y precios base se conservan. Probar los tres roles y los accesos anónimos con las cuentas de prueba. Las correcciones documentales se previsualizan con [release-2-correction-template.sql](../supabase/release-2-correction-template.sql) y se registran en el panel. Conservar las filas originales, suspender los candidatos confirmados como pruebas o duplicados y revisar las referencias documentales antes de habilitar el filtro estricto.
+5. Si un archivo falla dentro de su transacción, PostgreSQL revierte ese archivo. Ante un problema de publicación con migraciones confirmadas, el supervisor puede revertir el filtro estricto desde Configuración y suspender los anuncios o estaciones afectadas. Para revertir todo el esquema, restaurar el respaldo previo en un proyecto aislado, comparar el estado, exportar los datos creados después de la migración y acordar su reconciliación antes de cambiar el proyecto de la aplicación. Una reversión directa de DDL no preservaría los datos nuevos y no se incluye como operación automática. Revertir frontend y políticas como una unidad si se regresa a una versión anterior que todavía escribía confirmaciones directamente.
+
+### Reglas verificables
+
+- **Sello.** Requiere estación aprobada con fuente y referencia oficial, al menos un combustible disponible, precios publicados actualizados en 72 horas, dos cuentas distintas que hayan confirmado una versión vigente en siete días y cero discrepancias de precio abiertas en esa ventana. La consola permite cambiar los umbrales. En modo automático se recupera al volver a satisfacerlos. Una suspensión explícita permanece hasta reevaluación. La tarifa y el plan de la estación no intervienen. El QR dirige a la ficha pública.
+- **Confirmación.** Se registra precio, combustible, instante exacto del precio observado y usuario identificado. Un bloqueo por cuenta serializa la ventana de seis horas por estación y combustible. El máximo global es 20 observaciones de precio por hora. Las observaciones anteriores a una actualización conservan su historial y dejan de validar la nueva versión.
+- **Reportes de ficha.** Se limitan a uno cada seis horas por estación y conductor y a diez por hora en toda la plataforma. El panel conserva la resolución de cada reporte.
+- **Ahorro.** Para volumen fijo se minimiza abastecimiento más desplazamiento. Para presupuesto fijo se maximiza lo comprable con el saldo tras reservar el costo de desplazamiento. El combustible consumido se muestra aparte y el cálculo del saldo lo incorpora una sola vez. Se usa la ruta independiente de regreso cuando se pide un viaje redondo. El rendimiento y el precio de referencia están expresados en la unidad en la que cotiza la estación. Las conversiones de compra usan 3,785411784 litros por galón estadounidense. GNV se mantiene en m³. La alternativa de ahorro es la de menor precio unitario entre las demás opciones evaluadas.
+- **Publicidad.** Tarifa inicial S/ 2.00 por semana, configurable. La tarifa queda vinculada a la solicitud. El supervisor documenta la revisión manual y aprueba, suspende o rechaza. La publicación queda dentro de la vigencia y el mapa puede limitar los resultados a hasta 1 500 m del origen o destino mediante PostGIS. Los anuncios tienen una marca propia y no se incluyen en las comparaciones de combustible.
+
+## Entorno local
+
+1. Instalar con `npm ci` y copiar [la plantilla de entorno](../.env.example) a `.env.local`. Usar la URL y la clave pública del Supabase aislado. No utilizar credenciales de administración en variables que empiecen por `NEXT_PUBLIC_`.
+2. En una instalación de Supabase vacía, ejecutar primero [schema.sql](../supabase/schema.sql) y después las migraciones R2. Con Supabase CLI se puede iniciar un entorno local y conectar su instancia PostgreSQL para cargar el esquema base y las migraciones en ese orden. `supabase/migrations` contiene solo el incremento R2. [Guía de migraciones de Supabase](https://supabase.com/docs/guides/local-development/database-migrations).
+3. En Auth del entorno de prueba, registrar la URL base y `http://127.0.0.1:3000/auth/callback` como retorno permitido. Si se abre la app como `http://localhost:3000`, agregar también su URL exacta. Para Google, configurar el proveedor y su URI en el proyecto de prueba. La aplicación acepta el retorno habitual por PKCE y los enlaces de correo con `token_hash` de tipo `email` o `signup` cuando se configura esa plantilla. [URLs de redirección de Supabase](https://supabase.com/docs/guides/auth/redirect-urls).
+4. Configurar `OSRM_BASE_URL` para una instancia con cobertura de Perú y soporte de `route` y `table` con distancia y tiempo. Desarrollo tiene un proveedor limitado por defecto. Ejecutar `npm run dev -- --hostname 127.0.0.1 --port 3000`. Abrir `/precios` para el explorador, `/publicidad` para solicitudes y los paneles según el rol.
+
+### Pruebas y evidencias
+
+- `npm ci` instaló 375 paquetes desde el lockfile en un directorio temporal. Emitió avisos de dependencias pares de ESLint y terminó correctamente. Pasaron ESLint, TypeScript estricto sin salida incremental y la compilación de producción de Next.js. La aplicación de desarrollo quedó disponible en `http://127.0.0.1:3000`.
+- Pasaron 50 pruebas unitarias y de regresión. La calculadora obtuvo S/ 76.79 para A y S/ 75.43 para B. Una consulta al proveedor OSRM real devolvió 675 m y 115 s de ida, y 881.4 m en la dirección de regreso.
+- PostgreSQL 17 con PostGIS 3.7.0 validó el esquema del Sprint 1, las cuatro migraciones, RLS, antiabuso, escritura y moderación publicitaria, vigencia, recuperación del sello y operaciones de suscripción. Se ejecutaron también la auditoría y la plantilla de corrección. La prueba de integración usa una transacción que se revierte.
+- Chrome validó navegación anónima, filtros, búsqueda, marcador, ficha móvil, trazado, caída y recuperación de red, presupuesto fijo, falta de retorno, GPS denegado, coordenadas manuales y redirección de rutas privadas. Capturas con datos de la demostración aislada. [Mapa en escritorio](release-2-evidence/mapa-escritorio.png) · [Ficha móvil](release-2-evidence/ficha-movil.png) · [Ahorro móvil](release-2-evidence/ahorro-movil.png).
+- Queda pendiente probar con cuentas autorizadas el alta y el acceso real, OAuth, edición de perfil, carga de archivos por HTTP, actualización Realtime y el flujo completo de escrituras en un Supabase migrado.
+
+#### Cómo reproducir
+
+- Unidad y regresiones con `node --test --test-isolation=none tests/*.test.mjs`.
+- PostgreSQL/PostGIS aislado. En una base vacía de PostgreSQL independiente usar [el bootstrap de prueba](../tests/release-2-postgres-bootstrap.sql), cargar `schema.sql` y ejecutar `tests/fuel-prices-local.sql` para Sprint 1. Después aplicar las migraciones y ejecutar [release-2-integration.sql](../tests/release-2-integration.sql). El bootstrap reproduce las superficies mínimas de Auth, Storage y Realtime para ejecutar código y políticas reales de PostgreSQL. No reemplaza la prueba HTTP del servicio Supabase.
+- Navegador con [release-2-browser.mjs](../tests/release-2-browser.mjs). Arrancar la app normal en el puerto 3000 y la [demostración aislada](../tests/demo-precios.mjs) en 3100. El segundo proceso es para pruebas y usa datos ficticios etiquetados. Instalar `playwright-core` en un directorio temporal y apuntar `PLAYWRIGHT_CORE_DIR` a ese paquete. Usar Chrome instalado o indicar `CHROME_BIN`. El directorio `RELEASE_2_EVIDENCE_DIR` es opcional para las capturas.
+
+## Vercel
+
+Una vez autorizada la publicación de la rama, importar el repositorio con la raíz y el preset Next.js. Configurar URL y clave pública del Supabase de pruebas y `OSRM_BASE_URL` para el entorno Preview de la rama. Registrar la URL de retorno de esa Preview en Supabase Auth. Validar el checklist en Preview con datos autorizados. Producción requiere una aprobación separada y variables específicas de ese entorno. [Configuración de compilación](https://vercel.com/docs/builds/configure-a-build) · [Entornos y variables](https://vercel.com/docs/environment-variables).
+
+## Checklist con usuarios
+
+- [ ] Abrir el explorador sin cuenta. Probar búsqueda, combustibles, distrito, stock, precio y distancia. Seleccionar estaciones con coordenadas compartidas.
+- [ ] Conceder y denegar GPS. Elegir origen manual. Verificar trazado, tiempo vial, Google Maps y recuperación tras errores de red.
+- [ ] Comparar ambos modos, litros y galones, ida y vuelta y el ejemplo A/B. Comprobar resultados ausentes cuando no hay ruta.
+- [ ] Registrar conductor por correo, verificar el enlace, iniciar sesión, editar nombre y distrito, recuperar el destino y cerrar sesión. Repetir el acceso con Google configurado.
+- [ ] Probar el panel de un propietario y el acceso denegado a los datos de otro. Confirmar propagación de precios y disponibilidad.
+- [ ] Revisar foto legítima y rechazo de formatos no admitidos, acceso a foto antes y después de la aprobación, horario nocturno y métodos de pago.
+- [ ] Confirmar precio, reportar discrepancia, probar el intervalo de seis horas y la resolución administrativa. Probar también un reporte de información de la ficha.
+- [ ] Verificar otorgamiento, caducidad, suspensión y restauración del sello. Escanear el QR desde otro dispositivo en un entorno accesible por ambos.
+- [ ] Registrar un anuncio, cargar foto, aprobar manualmente, buscar por ubicación y comprobar que vence y no altera el orden económico.
+- [ ] Verificar altas, cambios de rol y suscripciones de S/ 0, 10, 21 y 39 con cuentas aisladas. Recorrer el mapa, fichas y paneles en celular, tablet y escritorio.
+
+## Archivos y commits
+
+- `644815e` · Autenticación, perfil y protección de rutas.
+- `df47b1d` · Migraciones, permisos y pruebas de base de datos.
+- `938399e` · Mapa público, fichas, rutas y cálculo de conveniencia.
+- `886c3d3` · Operación de grifos, solicitudes de anuncios y administración.
+- Consultar `git log --oneline 7331c1b..HEAD` para los commits de cierre y `git diff --name-status 7331c1b..HEAD` para el inventario de Git.
+
+<details>
+<summary>Inventario de archivos de la entrega</summary>
+
+```text
+M  .gitignore
+M  README.md
+A  .env.example
+A  docs/RELEASE_2.md
+A  docs/release-2-evidence/ahorro-movil.png
+A  docs/release-2-evidence/ficha-movil.png
+A  docs/release-2-evidence/mapa-escritorio.png
+A  src/app/admin-grifo/gestion/actions.ts
+A  src/app/admin-grifo/gestion/page.tsx
+M  src/app/admin-grifo/page.tsx
+A  src/app/api/precios/distancias/route.ts
+M  src/app/api/precios/ruta/route.ts
+M  src/app/auth/callback/route.ts
+M  src/app/globals.css
+M  src/app/page.tsx
+M  src/app/perfil/actions.ts
+M  src/app/precios/FuelPriceComparator.tsx
+M  src/app/precios/FuelPriceMap.tsx
+A  src/app/precios/SavingsPanel.tsx
+A  src/app/precios/SponsoredDetail.tsx
+A  src/app/precios/StationDetail.tsx
+A  src/app/precios/StationReport.tsx
+M  src/app/precios/page.tsx
+A  src/app/publicidad/AdForm.tsx
+A  src/app/publicidad/actions.ts
+A  src/app/publicidad/page.tsx
+M  src/app/super-admin/aprobacion-grifos/page.tsx
+M  src/app/super-admin/auditoria/page.tsx
+M  src/app/super-admin/publicidad/page.tsx
+A  src/app/super-admin/release-2/actions.ts
+A  src/app/super-admin/release-2/page.tsx
+M  src/components/auth/LoginForm.tsx
+M  src/components/auth/RegisterForm.tsx
+A  src/components/stations/PhotoManager.tsx
+A  src/components/stations/ReleaseForm.tsx
+A  src/components/stations/StationQr.tsx
+M  src/lib/auth/client-profile.ts
+M  src/lib/auth/roles.ts
+M  src/lib/auth/session.ts
+M  src/lib/fuel-prices/routes.ts
+A  src/lib/release-2/forms.ts
+A  src/lib/release-2/public-data.ts
+A  src/lib/release-2/savings.ts
+A  src/lib/release-2/use-public-catalog.ts
+A  src/lib/release-2/use-road-table.ts
+M  src/lib/supabase/server.ts
+M  src/lib/super-admin/navigation.ts
+R087  src/middleware.ts  src/proxy.ts
+M  src/types/database.ts
+A  supabase/migrations/202612100001_release_2_stations.sql
+A  supabase/migrations/202612100002_release_2_ads_and_media.sql
+A  supabase/migrations/202612100003_release_2_subscription_management.sql
+A  supabase/migrations/202612100004_release_2_station_reports.sql
+A  supabase/release-2-audit.sql
+A  supabase/release-2-correction-template.sql
+M  supabase/schema.sql
+M  tests/demo-precios.mjs
+A  tests/release-2-auth.test.mjs
+A  tests/release-2-browser.mjs
+A  tests/release-2-integration.sql
+A  tests/release-2-postgres-bootstrap.sql
+A  tests/release-2-savings.test.mjs
+```
+
+</details>

@@ -5,6 +5,27 @@ SET LOCAL lock_timeout = '5s';
 ALTER FUNCTION public.sync_geography_point() SET search_path = pg_catalog, extensions, public, pg_temp;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC, anon, authenticated;
 
+ALTER TABLE public.profiles ADD COLUMN role_assigned_at timestamptz;
+
+CREATE OR REPLACE FUNCTION public.set_initial_registration_role(requested_role public.user_role)
+RETURNS public.user_role LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  profile public.profiles%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Usuario no autenticado' USING ERRCODE = '42501'; END IF;
+  SELECT * INTO profile FROM public.profiles WHERE id = auth.uid() FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'CONDUCTOR'; END IF;
+  IF requested_role = 'ADMIN_GRIFO' AND profile.role = 'CONDUCTOR' AND profile.role_assigned_at IS NULL
+    AND profile.created_at >= now() - interval '10 minutes' THEN
+    UPDATE public.profiles SET role = 'ADMIN_GRIFO' WHERE id = profile.id;
+    RETURN 'ADMIN_GRIFO';
+  END IF;
+  RETURN profile.role;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.set_initial_registration_role(public.user_role) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.set_initial_registration_role(public.user_role) TO authenticated;
+
 ALTER TABLE public.gas_stations
   ADD COLUMN verification_source text CHECK (char_length(verification_source) BETWEEN 3 AND 300),
   ADD COLUMN verification_reference text CHECK (char_length(verification_reference) BETWEEN 3 AND 120),
@@ -298,7 +319,7 @@ BEGIN
   IF NOT public.is_super_admin() OR target = auth.uid() THEN
     RAISE EXCEPTION 'Acceso denegado' USING ERRCODE = '42501';
   END IF;
-  UPDATE public.profiles SET role = assigned_role WHERE id = target;
+  UPDATE public.profiles SET role = assigned_role, role_assigned_at = now() WHERE id = target;
   IF NOT FOUND THEN RAISE EXCEPTION 'Usuario no encontrado' USING ERRCODE = 'P0002'; END IF;
 END;
 $$;

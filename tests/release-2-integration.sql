@@ -72,6 +72,7 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '02000000-0000-4000-8000-000000000002', true);
 SELECT public.manage_release_2_station('02000000-0000-4000-8000-000000000010', 'APROBADO',
   registry_reference => 'registro-local-10', identity_source => 'Fuente de prueba aislada');
+SELECT public.set_release_2_user_role('02000000-0000-4000-8000-000000000003', 'CONDUCTOR');
 UPDATE public.release_2_settings SET require_verified_identity = true WHERE singleton;
 DO $$
 DECLARE
@@ -99,6 +100,9 @@ DECLARE
   station CONSTANT uuid := '02000000-0000-4000-8000-000000000010';
   updated timestamptz;
 BEGIN
+  IF public.set_initial_registration_role('ADMIN_GRIFO') <> 'CONDUCTOR' THEN
+    RAISE EXCEPTION 'Una asignación administrativa pudo cambiarse por el flujo de alta';
+  END IF;
   SELECT updated_at INTO STRICT updated FROM public.get_public_fuel_prices('REGULAR') WHERE station_id = station;
   BEGIN
     PERFORM public.submit_price_feedback(station, 'REGULAR', updated - interval '1 second', true, 15);

@@ -62,6 +62,7 @@ export type ProfileRow = {
   full_name: string | null;
   avatar_url: string | null;
   role: UserRole;
+  role_assigned_at: string | null;
   preferred_district: HuamangaDistrict | null;
   created_at: string;
   updated_at: string;

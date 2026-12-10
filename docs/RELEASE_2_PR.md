@@ -21,6 +21,7 @@
 - [x] Limpieza de QA en Supabase compartido, sin cambios en las firmas del catálogo público.
 - [x] Inicio de sesión con Google y retorno a Mi Perfil en localhost, confirmados por el usuario.
 - [x] Revisión final de `main`, compilación, pruebas de navegador y escaneo del historial de Git en busca de credenciales y archivos privados.
-- [ ] Confirmación de las variables y recorridos en Vercel Preview.
+- [x] Vercel creó el Preview protegido asociado al PR. [Vercel Preview](https://gasope-ayacucho-git-feat-gas-13-release-2-pazzi3.vercel.app).
+- [ ] Confirmación de las variables y prueba funcional dentro del Preview, pendiente de una sesión autorizada en Vercel.
 
-Consultar el [documento de entrega](RELEASE_2.md) para el orden de las migraciones, la estrategia de reversión y las evidencias. La publicación de la rama, el PR y la promoción a producción se realizan tras la validación correspondiente.
+Consultar el [documento de entrega](RELEASE_2.md) para el orden de las migraciones, la estrategia de reversión y las evidencias. La promoción a producción requiere autorización final.

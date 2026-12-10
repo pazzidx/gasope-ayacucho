@@ -15,8 +15,8 @@ Rama de integración `feat/GAS-13-release-2`, creada desde `main` en `7331c1b`. 
 | Confirmaciones, reportes y sello | En Supabase compartido pasaron el registro de confirmaciones y reportes, sus límites antispam, la resolución de un reporte y la concesión, suspensión y recuperación del sello. Se usó la estación de prueba en una transacción con `ROLLBACK`. |
 | Publicidad geolocalizada | En Supabase compartido se verificaron la tarifa, el registro, la aprobación y la suspensión desde Chrome, con un anuncio QA fuera de la ventana pública. El filtrado geográfico y la publicación vigente pasaron con datos aislados. |
 | Paneles y suscripciones | Se verificaron el catálogo de planes, el acceso a ambos paneles con roles QA y su denegación a un conductor. La activación, renovación y cancelación pasaron en el entorno aislado y en una transacción revertida en Supabase compartido. |
-| GitHub | `origin/main` sigue en `7331c1b` y es antepasado de la rama local. GitHub no registra una rama remota ni un PR abierto para este Release. El borrador está preparado. [Borrador del PR](RELEASE_2_PR.md). |
-| Vercel | La URL declarada en GitHub responde HTTP 200 en `/precios` y HTTP 404 en `/publicidad`. Pasó la compilación de producción local. La configuración efectiva de Preview y Production requiere acceso administrativo a Vercel. `OSRM_BASE_URL` debe apuntar a un servicio de rutas propio o autorizado que responda para Perú. |
+| GitHub | `origin/main` sigue en `7331c1b` y es antepasado de la rama. Se publicó `feat/GAS-13-release-2` y se abrió el PR hacia `main`. [Pull Request #5](https://github.com/pazzidx/gasope-ayacucho/pull/5). |
+| Vercel | La integración de GitHub completó el Preview del commit `82378f8`. El dominio de Preview devuelve HTTP 302 a Vercel Authentication en todas las rutas probadas. Queda pendiente verificar la aplicación dentro del Preview con una sesión autorizada. El dominio público seguía devolviendo HTTP 200 en `/precios` y HTTP 404 en `/publicidad`. [Vercel Preview](https://gasope-ayacucho-git-feat-gas-13-release-2-pazzi3.vercel.app). |
 
 Se corrigió la compatibilidad durante el cambio de versión. El cliente de Sprint 1 puede seguir guardando observaciones con sus seis campos originales. El trigger comprueba la cuenta, el estado de publicación, el precio confirmado y el mismo intervalo de espera que usa la operación R2. Las observaciones sin versión se conservan para revisión y no acreditan el sello. La prueba cubre el registro legado, el intervalo compartido entre ambos clientes y la protección del campo de versión.
 
@@ -144,7 +144,7 @@ Las migraciones no incluyen borrados de filas ni inserciones de establecimientos
 
 ## Vercel
 
-Una vez autorizada la publicación de la rama, importar el repositorio con la raíz y el preset Next.js. Configurar URL y clave pública del Supabase de pruebas y `OSRM_BASE_URL` para el entorno Preview de la rama. Registrar la URL de retorno de esa Preview en Supabase Auth. Validar el checklist en Preview con datos autorizados. Producción requiere una aprobación separada y variables específicas de ese entorno. [Configuración de compilación](https://vercel.com/docs/builds/configure-a-build) · [Entornos y variables](https://vercel.com/docs/environment-variables).
+El repositorio ya está conectado a Vercel y GitHub registró el despliegue del Preview del PR. Con una sesión autorizada, comprobar en Preview la URL y clave pública de Supabase, `OSRM_BASE_URL` y la URL de retorno de Supabase Auth. Ejecutar el checklist con datos de prueba autorizados. Producción requiere una aprobación separada y variables de su propio entorno. [Entornos y variables](https://vercel.com/docs/environment-variables) · [Protección de despliegues](https://vercel.com/docs/deployment-protection).
 
 ## Checklist con usuarios
 

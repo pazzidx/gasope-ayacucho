@@ -12,9 +12,9 @@ Rama de integración `feat/GAS-13-release-2`, creada desde `main` en `7331c1b`. 
 | Mapa, ubicación y ahorro | Chrome verificó escritorio y móvil, búsqueda, filtros, ubicación manual, recuperación del trazado y calculadora. El comparador consulta precios publicados en Supabase. Las API de ruta y distancias devolvieron resultados reales en desarrollo con dos puntos de Huamanga. |
 | Sesión, permisos y fichas | Chrome verificó acceso anónimo, alta con correo, inicio de sesión en un contexto móvil nuevo, persistencia del perfil y acceso denegado a ambos paneles para un conductor. Se crearon dos cuentas etiquetadas como pruebas con dominio reservado `example.com`. Google figura habilitado en Supabase Auth y falta completar el inicio de sesión con una cuenta autorizada. |
 | Fotografías y actualizaciones de precios | En Supabase compartido se guardaron precio y horario para la estación QA. Chrome recibió el aviso Realtime y completó la carga HTTP, la visualización y la retirada de la foto privada. |
-| Confirmaciones, reportes y sello | Los permisos se verificaron en Supabase compartido. Con datos sintéticos pasaron el registro de confirmaciones y reportes, sus límites, la concesión del sello y su suspensión y recuperación. Falta el recorrido con una estación de prueba en el servicio gestionado. |
+| Confirmaciones, reportes y sello | En Supabase compartido pasaron el registro de confirmaciones y reportes, sus límites antispam, la resolución de un reporte y la concesión, suspensión y recuperación del sello. Se usó la estación de prueba en una transacción con `ROLLBACK`. |
 | Publicidad geolocalizada | En Supabase compartido se verificaron la tarifa, el registro, la aprobación y la suspensión desde Chrome, con un anuncio QA fuera de la ventana pública. El filtrado geográfico y la publicación vigente pasaron con datos aislados. |
-| Paneles y suscripciones | Se verificaron el catálogo de planes, el acceso a ambos paneles con roles QA y su denegación a un conductor. La activación, renovación y cancelación pasaron en el entorno aislado. Queda el ensayo transaccional de estas escrituras en Supabase compartido. |
+| Paneles y suscripciones | Se verificaron el catálogo de planes, el acceso a ambos paneles con roles QA y su denegación a un conductor. La activación, renovación y cancelación pasaron en el entorno aislado y en una transacción revertida en Supabase compartido. |
 | GitHub | `origin/main` sigue en `7331c1b` y es antepasado de la rama local. GitHub no registra una rama remota ni un PR abierto para este Release. El borrador está preparado. [Borrador del PR](RELEASE_2_PR.md). |
 | Vercel | La URL declarada en GitHub responde HTTP 200 en `/precios` y HTTP 404 en `/publicidad`. Pasó la compilación de producción local. La configuración efectiva de Preview y Production requiere acceso administrativo a Vercel. `OSRM_BASE_URL` debe apuntar a un servicio de rutas propio o autorizado que responda para Perú. |
 
@@ -58,7 +58,9 @@ En Supabase compartido, el SQL Editor confirmó los tres roles y `visible: false
 
 La foto sintética se cargó, abrió mediante URL firmada y retiró desde la interfaz. La API de Storage confirmó cero objetos en la carpeta de la estación de prueba. Un anuncio con inicio futuro pasó de pendiente a aprobado y suspendido. La API pública mantuvo el anuncio fuera de la lista y la lectura del propietario confirmó `SUSPENDIDO` e `is_active: false`. Ambos paneles de suscripciones se abrieron desde el navegador. Las firmas de la proyección pública coincidieron para 6 estaciones y 16 precios antes y después de las escrituras de navegador.
 
-En el proyecto compartido quedan pendientes la ejecución del bloque transaccional, el retorno de Google y la comprobación final tras retirar los registros QA y los roles temporales.
+El SQL Editor de Supabase compartido completó el bloque transaccional. Pasaron las confirmaciones de dos conductores, el límite antispam de seis horas, el reporte y su resolución, la concesión, suspensión y recuperación del sello y la activación, renovación y cancelación del plan Básico. El resultado tras `ROLLBACK` fue `estacion_visible_despues: false`. Después de la prueba se confirmaron cero fotos de QA, el anuncio suspendido e inactivo y las mismas firmas del catálogo público de 6 estaciones y 16 precios.
+
+Quedan pendientes el retorno de Google y la comprobación final tras retirar los registros QA y los roles temporales.
 
 ### Recuperación en el plan Free
 

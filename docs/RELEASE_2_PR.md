@@ -13,8 +13,9 @@
 - [x] 50 pruebas unitarias y de regresión, lint, TypeScript y compilación de producción.
 - [x] Navegación y recorridos de Chrome en escritorio y móvil.
 - [x] Respaldo y restauración locales, regresión de Sprint 1 y aplicación de las cuatro migraciones en PostgreSQL/PostGIS aislado.
-- [ ] Auditoría autenticada y respaldo recuperable del Supabase compartido.
-- [ ] Migraciones y confirmación de persistencia mediante Auth, Storage y cuentas de prueba en Supabase compartido.
+- [x] Auditoría y respaldo lógico parcial de Supabase compartido, con ensayo de restauración y reversión aislado.
+- [x] Migraciones 001 a 004 verificadas en Supabase compartido. Chrome confirmó el alta por correo y la persistencia de un cambio de perfil en una sesión nueva.
+- [ ] Validación de carga HTTP en Storage, entrega Realtime tras una escritura y recorridos privilegiados con datos de prueba autorizados.
 - [ ] Confirmación de las variables y recorridos en Vercel Preview.
 
 Consultar el [documento de entrega](RELEASE_2.md) para el orden de las migraciones, la estrategia de reversión y las evidencias. La publicación de la rama, el PR y la promoción a producción se realizan tras la validación correspondiente.

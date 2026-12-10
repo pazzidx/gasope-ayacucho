@@ -19,7 +19,8 @@
 - [x] Carga y retirada HTTP en Storage, entrega Realtime, actualizaciones de precio y horario, y registro y moderación de publicidad desde ambos paneles QA. La proyección pública conservó las mismas firmas.
 - [x] Ensayo transaccional de confirmaciones, antispam, reportes, sello y suscripciones de pago en Supabase compartido. La estación de QA permaneció oculta tras la reversión.
 - [x] Limpieza de QA en Supabase compartido, sin cambios en las firmas del catálogo público.
-- [ ] Retorno desde Google OAuth con una cuenta de prueba autorizada.
+- [x] Inicio de sesión con Google y retorno a Mi Perfil en localhost, confirmados por el usuario.
+- [x] Revisión final de `main`, compilación, pruebas de navegador y escaneo del historial de Git en busca de credenciales y archivos privados.
 - [ ] Confirmación de las variables y recorridos en Vercel Preview.
 
 Consultar el [documento de entrega](RELEASE_2.md) para el orden de las migraciones, la estrategia de reversión y las evidencias. La publicación de la rama, el PR y la promoción a producción se realizan tras la validación correspondiente.

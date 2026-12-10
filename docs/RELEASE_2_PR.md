@@ -18,7 +18,8 @@
 - [x] Ensayo aislado de alta administrativa temporal, pruebas transaccionales y limpieza de registros de QA con un control comercial preservado.
 - [x] Carga y retirada HTTP en Storage, entrega Realtime, actualizaciones de precio y horario, y registro y moderación de publicidad desde ambos paneles QA. La proyección pública conservó las mismas firmas.
 - [x] Ensayo transaccional de confirmaciones, antispam, reportes, sello y suscripciones de pago en Supabase compartido. La estación de QA permaneció oculta tras la reversión.
-- [ ] Verificación de la limpieza en Supabase compartido y retorno desde Google OAuth.
+- [x] Limpieza de QA en Supabase compartido, sin cambios en las firmas del catálogo público.
+- [ ] Retorno desde Google OAuth con una cuenta de prueba autorizada.
 - [ ] Confirmación de las variables y recorridos en Vercel Preview.
 
 Consultar el [documento de entrega](RELEASE_2.md) para el orden de las migraciones, la estrategia de reversión y las evidencias. La publicación de la rama, el PR y la promoción a producción se realizan tras la validación correspondiente.

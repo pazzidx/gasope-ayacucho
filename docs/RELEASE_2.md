@@ -60,7 +60,7 @@ La foto sintética se cargó, abrió mediante URL firmada y retiró desde la int
 
 El SQL Editor de Supabase compartido completó el bloque transaccional. Pasaron las confirmaciones de dos conductores, el límite antispam de seis horas, el reporte y su resolución, la concesión, suspensión y recuperación del sello y la activación, renovación y cancelación del plan Básico. El resultado tras `ROLLBACK` fue `estacion_visible_despues: false`. Después de la prueba se confirmaron cero fotos de QA, el anuncio suspendido e inactivo y las mismas firmas del catálogo público de 6 estaciones y 16 precios.
 
-Quedan pendientes el retorno de Google y la comprobación final tras retirar los registros QA y los roles temporales.
+La limpieza en Supabase confirmó `cuentas_restantes: 0` y `estacion_restante: false`. Se retiraron los roles administrativos temporales. La API de Auth rechazó las tres credenciales recientes de QA y el catálogo público devolvió una ficha nula para la estación eliminada. Las firmas de las 6 estaciones y los 16 precios públicos volvieron a coincidir con las capturadas al inicio de la verificación. Se retiró el archivo local de credenciales QA. Queda pendiente el retorno de Google.
 
 ### Recuperación en el plan Free
 

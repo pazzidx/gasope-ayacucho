@@ -1,6 +1,23 @@
 # GASOPE Ayacucho · Release 2
 
-Rama de integración `feat/GAS-13-release-2`, creada desde `main` en `7331c1b`. El 10 de diciembre de 2026 se verificó que la referencia remota de `main` apunta al mismo commit. La entrega se ejecuta localmente y queda pendiente de autorización para cambios en el Supabase compartido.
+Rama de integración `feat/GAS-13-release-2`, creada desde `main` en `7331c1b`. El 10 de diciembre de 2026 se verificó que la referencia remota de `main` apunta al mismo commit. La aplicación se ejecuta localmente. La autorización para migrar el Supabase compartido está condicionada a verificar el proyecto, la compatibilidad, los permisos y el respaldo.
+
+## Cierre de integración · 10 de diciembre de 2026
+
+| Área | Estado comprobado |
+| --- | --- |
+| Supabase compartido | La URL local identifica `irrymydhhgqgryayqcka`. La función pública de Sprint 1 respondió HTTP 200. Las proyecciones públicas de catálogo y tarifa de R2 devolvieron HTTP 404 / `PGRST202`. El acceso PostgreSQL, la auditoría interna y el respaldo compartido están pendientes de autenticación. |
+| Migraciones | Las cuatro migraciones se aplicaron en orden en una copia PostgreSQL/PostGIS restaurada desde un respaldo local. Se repitieron la regresión de Sprint 1, las pruebas R2 y la auditoría. No se aplicaron migraciones al proyecto compartido. |
+| Catálogo y precios | La proyección anónima devolvió 6 estaciones y 16 precios, todos positivos. «Grifo Prueba Huamanga» tiene un nombre de prueba y comparte coordenadas con «Grifo Centro Huamanga». La proyección pública carece de evidencia documental suficiente para clasificar o corregir los dos registros. |
+| Mapa, ubicación y ahorro | Chrome volvió a verificar escritorio y móvil, búsqueda, filtros, ubicación manual, recuperación del trazado y calculadora. El comparador consulta precios publicados en Supabase. |
+| Sesión, permisos y fichas | El navegador verificó acceso anónimo y redirección de rutas privadas. Las políticas y operaciones de datos se probaron en PostgreSQL aislado. El alta con correo, OAuth, cambio de perfil y fichas completas en Supabase compartido siguen pendientes. |
+| Fotografías, precios, confirmaciones, reportes, sello, publicidad, paneles y suscripciones | La integración SQL cubre las escrituras, los controles de acceso y el flujo de moderación. La carga de archivos por HTTP, la entrega Realtime y los recorridos autenticados con persistencia compartida quedan pendientes de la migración. |
+| GitHub | `origin/main` sigue en `7331c1b` y es antepasado de la rama local. GitHub no registra una rama remota ni un PR abierto para este Release. El borrador está preparado. [Borrador del PR](RELEASE_2_PR.md). |
+| Vercel | La URL declarada en GitHub responde HTTP 200 en `/precios` y HTTP 404 en `/publicidad`. Pasó la compilación de producción local. La configuración efectiva de Preview y Production requiere acceso administrativo a Vercel. `OSRM_BASE_URL` debe apuntar a un servicio de rutas propio o autorizado que responda para Perú. |
+
+Se corrigió la compatibilidad durante el cambio de versión. El cliente de Sprint 1 puede seguir guardando observaciones con sus seis campos originales. El trigger comprueba la cuenta, el estado de publicación, el precio confirmado y el mismo intervalo de espera que usa la operación R2. Las observaciones sin versión se conservan para revisión y no acreditan el sello. La prueba cubre el registro legado, el intervalo compartido entre ambos clientes y la protección del campo de versión.
+
+**Conexión pendiente.** La cadena de PostgreSQL para el Session pooler debe quedar en la variable local privada `SUPABASE_DB_URL`. La aplicación utiliza únicamente las variables públicas de Supabase y la URL de OSRM. Con la conexión autenticada, el primer paso es ejecutar la auditoría en modo de solo lectura y comparar el esquema con el respaldo restaurado antes de modificar la base compartida. [Conexión PostgreSQL de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
 ## Backlog y plan
 
@@ -20,7 +37,7 @@ Rama de integración `feat/GAS-13-release-2`, creada desde `main` en `7331c1b`. 
 - [x] Implementación del catálogo, las rutas, la calculadora y los flujos de conductor.
 - [x] Implementación de administración, anuncios, sello y migraciones.
 - [x] Pruebas locales y registro de evidencias.
-- [ ] Comparación del catálogo interno compartido, validación funcional con cuentas autorizadas y visto bueno antes de cualquier migración compartida.
+- [ ] Conexión con permisos, auditoría interna, respaldo recuperable, aplicación de las migraciones y validación con cuentas autorizadas en Supabase compartido.
 
 ## Migraciones en orden
 
@@ -37,7 +54,7 @@ Las migraciones no incluyen borrados de filas ni inserciones de establecimientos
 2. Preparar una copia aislada con el esquema real y guardar un respaldo de la base, políticas, grants y metadatos de Storage antes de cualquier cambio compartido. Los scripts históricos GAS-11 y GAS-13 sirven para explicar divergencias. Sobre una base ya en uso se comparan antes de aplicar cualquier arreglo de compatibilidad. No volver a ejecutar `schema.sql` como mecanismo de actualización de una instalación existente.
 3. Después de aprobar la revisión, aplicar cada archivo versionado por separado en el orden indicado. Cada migración tiene su propia transacción y un tiempo máximo breve de espera por bloqueos. Comprobar el resultado después de cada archivo y detener el siguiente ante un error. Registrar los archivos y versiones ejecutados.
 4. Volver a ejecutar la auditoría y confirmar que los totales y precios base se conservan. Probar los tres roles y los accesos anónimos con las cuentas de prueba. Las correcciones documentales se previsualizan con [release-2-correction-template.sql](../supabase/release-2-correction-template.sql) y se registran en el panel. Conservar las filas originales, suspender los candidatos confirmados como pruebas o duplicados y revisar las referencias documentales antes de habilitar el filtro estricto.
-5. Si un archivo falla dentro de su transacción, PostgreSQL revierte ese archivo. Ante un problema de publicación con migraciones confirmadas, el supervisor puede revertir el filtro estricto desde Configuración y suspender los anuncios o estaciones afectadas. Para revertir todo el esquema, restaurar el respaldo previo en un proyecto aislado, comparar el estado, exportar los datos creados después de la migración y acordar su reconciliación antes de cambiar el proyecto de la aplicación. Una reversión directa de DDL no preservaría los datos nuevos y no se incluye como operación automática. Revertir frontend y políticas como una unidad si se regresa a una versión anterior que todavía escribía confirmaciones directamente.
+5. Si un archivo falla dentro de su transacción, PostgreSQL revierte ese archivo. Ante un problema de publicación con migraciones confirmadas, el supervisor puede revertir el filtro estricto desde Configuración y suspender los anuncios o estaciones afectadas. Para revertir todo el esquema, restaurar el respaldo previo en un proyecto aislado, comparar el estado, exportar los datos creados después de la migración y acordar su reconciliación antes de cambiar el proyecto de la aplicación. Una reversión directa de DDL requiere reconciliar los datos nuevos.
 
 ### Reglas verificables
 
@@ -101,6 +118,7 @@ M  .gitignore
 M  README.md
 A  .env.example
 A  docs/RELEASE_2.md
+A  docs/RELEASE_2_PR.md
 A  docs/release-2-evidence/ahorro-movil.png
 A  docs/release-2-evidence/ficha-movil.png
 A  docs/release-2-evidence/mapa-escritorio.png

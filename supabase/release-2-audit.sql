@@ -20,10 +20,10 @@ WHERE (n.nspname = 'public' AND c.relname IN ('profiles','gas_stations','fuel_pr
 ORDER BY n.nspname, c.relname, p.policyname;
 
 SELECT n.nspname, p.proname, pg_get_function_identity_arguments(p.oid) AS arguments,
-  p.prosecdef AS security_definer, p.proconfig, p.proacl
+  p.prosecdef AS security_definer, p.proconfig, p.proacl, pg_get_functiondef(p.oid) AS definition
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public' AND (p.proname IN (
-  'handle_new_user','is_super_admin','set_initial_registration_role','get_public_fuel_prices',
+  'handle_new_user','is_super_admin','sync_geography_point','set_initial_registration_role','get_public_fuel_prices',
   'get_nearby_route_ads','notify_public_fuel_prices','check_subscription_request_conflict')
   OR p.proname LIKE '%release_2%' OR p.proname = 'submit_price_feedback')
 ORDER BY p.proname;
@@ -39,9 +39,15 @@ WHERE table_schema = 'public' AND grantee IN ('anon','authenticated','PUBLIC')
   AND table_name IN ('profiles','gas_stations','fuel_prices','price_confirmations','route_ads','subscriptions')
 ORDER BY table_name, column_name, grantee, privilege_type;
 
-SELECT table_name, constraint_name, constraint_type
-FROM information_schema.table_constraints WHERE table_schema = 'public'
-ORDER BY table_name, constraint_name;
+SELECT c.relname AS table_name, k.conname AS constraint_name, k.convalidated,
+  pg_get_constraintdef(k.oid) AS definition
+FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relname IN ('profiles','gas_stations','fuel_prices',
+  'price_confirmations','flash_offers','route_ads','subscriptions','release_2_settings','station_information_reports')
+ORDER BY c.relname, k.conname;
+
+SELECT id, public, file_size_limit FROM storage.buckets WHERE id = 'gasope-media';
 
 SELECT event_object_table, trigger_name, event_manipulation, action_statement
 FROM information_schema.triggers WHERE event_object_schema IN ('public', 'auth', 'storage')

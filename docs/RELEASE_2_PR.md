@@ -16,7 +16,8 @@
 - [x] Auditoría y respaldo lógico parcial de Supabase compartido, con ensayo de restauración y reversión aislado.
 - [x] Migraciones 001 a 004 verificadas en Supabase compartido. Chrome confirmó el alta por correo y la persistencia de un cambio de perfil en una sesión nueva.
 - [x] Ensayo aislado de alta administrativa temporal, pruebas transaccionales y limpieza de registros de QA con un control comercial preservado.
-- [ ] Validación de carga HTTP en Storage, entrega Realtime tras una escritura y recorridos privilegiados con datos de prueba autorizados.
+- [x] Carga y retirada HTTP en Storage, entrega Realtime, actualizaciones de precio y horario, y registro y moderación de publicidad desde ambos paneles QA. La proyección pública conservó las mismas firmas.
+- [ ] Ensayo transaccional de confirmaciones, antispam, reportes, sello y suscripciones de pago en Supabase compartido.
 - [ ] Verificación de la limpieza en Supabase compartido y retorno desde Google OAuth.
 - [ ] Confirmación de las variables y recorridos en Vercel Preview.
 

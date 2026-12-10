@@ -15,7 +15,7 @@ const adName = "[QA R2 8722] ANUNCIO NO COMERCIAL";
 const bucket = "gasope-media";
 const folder = `stations/${station}`;
 const fixtureImage = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=", "base64",
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z3ACAAPJAciuQPE+AAAAAElFTkSuQmCC", "base64",
 );
 const credentials = JSON.parse(process.env.GASOPE_R2_QA_INPUT ?? "[]");
 const accounts = Object.fromEntries(["grifo", "supervisor", "conductor"].map(kind => {
@@ -115,7 +115,7 @@ try {
   await fixture.locator('[name="Lunes-close"]').fill("21:45");
   const saveHours = fixture.getByRole("button", { name: "Guardar información" });
   await saveHours.click();
-  await fixture.locator("form").filter({ has: saveHours }).getByRole("status").waitFor();
+  await fixture.getByText("Horarios, servicios y métodos de pago guardados.", { exact: true }).waitFor();
   const { hours } = await expectData(owner.supabase.from("gas_stations").select("hours").eq("id", station).single(), "Horario guardado QA");
   assert.deepEqual(hours.Lunes, { open: "07:15", close: "21:45" });
   console.log("OK · Horario guardado en Supabase");

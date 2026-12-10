@@ -230,7 +230,7 @@ export function LoginForm() {
       <p className="text-center text-sm text-slate-600">
         ¿Aún no tienes cuenta?{" "}
         <Link
-          href="/register"
+          href={nextPath ? `/register?next=${encodeURIComponent(nextPath)}` : "/register"}
           className="font-semibold text-[#0F766E] hover:text-[#115E59] hover:underline"
         >
           Regístrate aquí

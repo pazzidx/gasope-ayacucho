@@ -22,5 +22,10 @@ export function getSuperAdminNavLinks(activeHref: string): RoleNavLink[] {
       label: "Gestión de Publicidad",
       active: activeHref === "/super-admin/publicidad",
     },
+    {
+      href: "/super-admin/release-2",
+      label: "Configuración y suscripciones",
+      active: activeHref === "/super-admin/release-2",
+    },
   ];
 }

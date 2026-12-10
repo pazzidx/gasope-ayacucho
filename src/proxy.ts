@@ -6,7 +6,6 @@ import {
   buildLoginRedirectUrl,
   matchProtectedRoute,
 } from "@/lib/auth/rbac";
-import { sanitizeRegisterableRole } from "@/lib/auth/roles";
 import type { Database, UserRole } from "@/types/database";
 
 function createRedirectWithCookies(
@@ -25,7 +24,7 @@ function createRedirectWithCookies(
   return redirectResponse;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
   });
@@ -91,10 +90,7 @@ export async function middleware(request: NextRequest) {
     .eq("id", user.id)
     .maybeSingle();
 
-  const metadataRole = (user.user_metadata as Record<string, unknown> | undefined)
-    ?.role;
-  const effectiveRole: UserRole =
-    profile?.role ?? sanitizeRegisterableRole(metadataRole);
+  const effectiveRole: UserRole = profile?.role ?? "CONDUCTOR";
 
   // CA 3 y CA 5: Si el rol no está autorizado para esta ruta, redirige a acceso denegado
   if (!routePolicy.allowedRoles.includes(effectiveRole)) {
@@ -110,6 +106,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!api/precios|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

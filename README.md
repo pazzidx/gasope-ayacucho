@@ -61,3 +61,4 @@ npm run dev
 - [`docs/HISTORIAS_USUARIO.md`](docs/HISTORIAS_USUARIO.md): Las 12 Historias de Usuario divididas en 3 Sprints con códigos Jira (`GAS-XX`).
 - [`supabase/schema.sql`](supabase/schema.sql): Esquema PostgreSQL + PostGIS + Triggers + RLS.
 - [`.env.example`](.env.example): Plantilla de variables de entorno.
+- [`docs/RELEASE_2.md`](docs/RELEASE_2.md): Migraciones, verificación de datos, flujos de usuario y guía de pruebas del Release 2.

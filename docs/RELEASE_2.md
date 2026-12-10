@@ -17,7 +17,7 @@ Rama de integración `feat/GAS-13-release-2`, creada desde `main` en `7331c1b`. 
 
 Se corrigió la compatibilidad durante el cambio de versión. El cliente de Sprint 1 puede seguir guardando observaciones con sus seis campos originales. El trigger comprueba la cuenta, el estado de publicación, el precio confirmado y el mismo intervalo de espera que usa la operación R2. Las observaciones sin versión se conservan para revisión y no acreditan el sello. La prueba cubre el registro legado, el intervalo compartido entre ambos clientes y la protección del campo de versión.
 
-**Conexión pendiente.** La cadena de PostgreSQL para el Session pooler debe quedar en la variable local privada `SUPABASE_DB_URL`. La aplicación utiliza únicamente las variables públicas de Supabase y la URL de OSRM. Con la conexión autenticada, el primer paso es ejecutar la auditoría en modo de solo lectura y comparar el esquema con el respaldo restaurado antes de modificar la base compartida. [Conexión PostgreSQL de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres).
+**Auditoría desde el panel.** Si el equipo tiene acceso al SQL Editor, puede ejecutar [release-2-audit-dashboard.sql](../supabase/release-2-audit-dashboard.sql) y compartir el resultado completo de `seccion`, `objeto`, `detalle` y `total_filas`. El reporte compara metadatos y firmas de definiciones sin consultar filas de usuarios ni mostrar cuerpos de funciones. La auditoría del esquema y la verificación de un respaldo recuperable preceden las migraciones. La alternativa por terminal utiliza la variable local privada `SUPABASE_DB_URL`. [Conexión PostgreSQL de Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
 ## Backlog y plan
 

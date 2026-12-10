@@ -56,6 +56,10 @@ async function AdminGrifoContent() {
           active: true,
         },
         {
+          href: "/admin-grifo/gestion",
+          label: "Operación de grifos",
+        },
+        {
           href: "/suscripciones",
           label: session.role === "SUPER_ADMIN" ? "Supervisar suscripciones" : "Planes para mi grifo",
           active: false,

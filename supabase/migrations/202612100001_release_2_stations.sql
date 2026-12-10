@@ -205,26 +205,21 @@ GRANT SELECT (id, station_id, fuel_type, reported_price, is_accurate, comment, c
   observed_price_at, resolved_at, resolution) ON public.price_confirmations TO authenticated;
 CREATE POLICY release_2_confirmation_private ON public.price_confirmations FOR SELECT TO authenticated
   USING (user_id = auth.uid() OR public.release_2_can_manage_station(station_id));
+GRANT INSERT (station_id, fuel_type, user_id, reported_price, is_accurate, comment)
+  ON public.price_confirmations TO authenticated;
+CREATE POLICY release_2_confirmation_legacy_insert ON public.price_confirmations FOR INSERT TO authenticated
+  WITH CHECK (user_id = auth.uid() AND observed_price_at IS NULL);
 
-CREATE FUNCTION public.submit_price_feedback(target_station uuid, target_fuel public.fuel_type,
-  expected_at timestamptz, matches_price boolean, observed_price numeric, notes text DEFAULT NULL)
+CREATE FUNCTION public.release_2_feedback_delay(actor uuid, target_station uuid,
+  target_fuel public.fuel_type, checked_at timestamptz)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
-  actor uuid := auth.uid();
-  current_price public.fuel_prices%ROWTYPE;
   previous_at timestamptz;
-  checked_at timestamptz;
 BEGIN
   IF actor IS NULL OR NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = actor AND p.role = 'CONDUCTOR') THEN
     RAISE EXCEPTION 'Se requiere una cuenta de conductor' USING ERRCODE = '42501';
   END IF;
-  IF matches_price IS NULL OR length(coalesce(notes, '')) > 500 OR
-     (NOT matches_price AND (observed_price IS NULL OR observed_price NOT BETWEEN 0.01 AND 9999.99
-      OR observed_price <> round(observed_price, 2))) THEN
-    RAISE EXCEPTION 'Datos de confirmación inválidos' USING ERRCODE = '22023';
-  END IF;
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(actor::text, 15));
-  checked_at := clock_timestamp();
   SELECT max(c.created_at) INTO previous_at FROM public.price_confirmations c
   WHERE c.station_id = target_station AND c.fuel_type = target_fuel AND c.user_id = actor;
   IF previous_at > checked_at - interval '6 hours' THEN
@@ -232,6 +227,62 @@ BEGIN
   END IF;
   IF (SELECT count(*) FROM public.price_confirmations c WHERE c.user_id = actor
     AND c.created_at > checked_at - interval '1 hour') >= 20 THEN RETURN 60; END IF;
+  RETURN 0;
+END;
+$$;
+
+-- Sprint 1 no envía la versión observada. El registro sigue siendo auditable
+-- y una confirmación histórica sin versión no cuenta para el sello.
+CREATE FUNCTION public.release_2_validate_legacy_feedback()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  delay_minutes integer;
+  current_amount numeric;
+BEGIN
+  IF NEW.user_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'La observación pertenece a otra cuenta' USING ERRCODE = '42501';
+  END IF;
+  IF length(coalesce(NEW.comment, '')) > 500 THEN
+    RAISE EXCEPTION 'El comentario supera los 500 caracteres' USING ERRCODE = '22023';
+  END IF;
+  NEW.created_at := clock_timestamp();
+  delay_minutes := public.release_2_feedback_delay(NEW.user_id, NEW.station_id, NEW.fuel_type, NEW.created_at);
+  IF delay_minutes > 0 THEN
+    RAISE EXCEPTION 'Intenta de nuevo en % minutos', delay_minutes USING ERRCODE = 'P0001';
+  END IF;
+  SELECT f.price INTO current_amount FROM public.fuel_prices f
+  JOIN public.gas_stations s ON s.id = f.station_id
+  WHERE f.station_id = NEW.station_id AND f.fuel_type = NEW.fuel_type AND s.status = 'APROBADO'
+    AND (s.verification_source IS NOT NULL OR NOT (SELECT require_verified_identity FROM public.release_2_settings))
+    FOR SHARE OF f, s;
+  IF NOT FOUND OR (NEW.is_accurate AND NEW.reported_price IS DISTINCT FROM current_amount) THEN
+    RAISE EXCEPTION 'El precio cambió o ya no está publicado' USING ERRCODE = 'P0002';
+  END IF;
+  NEW.comment := nullif(btrim(NEW.comment), '');
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER release_2_legacy_feedback BEFORE INSERT ON public.price_confirmations
+FOR EACH ROW WHEN (NEW.observed_price_at IS NULL)
+EXECUTE FUNCTION public.release_2_validate_legacy_feedback();
+
+CREATE FUNCTION public.submit_price_feedback(target_station uuid, target_fuel public.fuel_type,
+  expected_at timestamptz, matches_price boolean, observed_price numeric, notes text DEFAULT NULL)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  actor uuid := auth.uid();
+  current_price public.fuel_prices%ROWTYPE;
+  delay_minutes integer;
+  checked_at timestamptz;
+BEGIN
+  IF matches_price IS NULL OR length(coalesce(notes, '')) > 500 OR
+     (NOT matches_price AND (observed_price IS NULL OR observed_price NOT BETWEEN 0.01 AND 9999.99
+      OR observed_price <> round(observed_price, 2))) THEN
+    RAISE EXCEPTION 'Datos de confirmación inválidos' USING ERRCODE = '22023';
+  END IF;
+  checked_at := clock_timestamp();
+  delay_minutes := public.release_2_feedback_delay(actor, target_station, target_fuel, checked_at);
+  IF delay_minutes > 0 THEN RETURN delay_minutes; END IF;
   SELECT f.* INTO current_price FROM public.fuel_prices f JOIN public.gas_stations s ON s.id = f.station_id
   WHERE f.station_id = target_station AND f.fuel_type = target_fuel AND s.status = 'APROBADO'
     AND (s.verification_source IS NOT NULL OR NOT (SELECT require_verified_identity FROM public.release_2_settings))
@@ -380,6 +431,7 @@ RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
 $$;
 
 REVOKE ALL ON FUNCTION public.release_2_seal_state(uuid), public.release_2_check_station(), public.release_2_check_station_details(),
+  public.release_2_feedback_delay(uuid, uuid, public.fuel_type, timestamptz), public.release_2_validate_legacy_feedback(),
   public.release_2_stamp_price(), public.submit_price_feedback(uuid, public.fuel_type, timestamptz, boolean, numeric, text),
   public.manage_release_2_station(uuid, text, text, text, text), public.resolve_release_2_report(uuid, text),
   public.set_release_2_user_role(uuid, public.user_role), public.get_release_2_stations(),

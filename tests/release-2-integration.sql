@@ -223,4 +223,34 @@ BEGIN
     RAISE EXCEPTION 'No se aplicó el vencimiento o la caducidad del sello';
   END IF;
 END $$;
+-- La versión desplegada de Sprint 1 envía los seis campos originales.
+INSERT INTO public.fuel_prices (station_id, fuel_type, price)
+VALUES ('02000000-0000-4000-8000-000000000010', 'DIESEL', 14);
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '02000000-0000-4000-8000-000000000003', true);
+DO $$
+DECLARE
+  station CONSTANT uuid := '02000000-0000-4000-8000-000000000010';
+  price_version timestamptz;
+  was_rejected boolean := false;
+BEGIN
+  SELECT updated_at INTO STRICT price_version FROM public.get_public_fuel_prices('DIESEL');
+  INSERT INTO public.price_confirmations (station_id, fuel_type, user_id, reported_price, is_accurate, comment)
+  VALUES (station, 'DIESEL', auth.uid(), 14, true, 'Cliente Sprint 1');
+  IF NOT EXISTS (SELECT FROM public.price_confirmations
+    WHERE station_id = station AND fuel_type = 'DIESEL' AND observed_price_at IS NULL)
+    OR public.submit_price_feedback(station, 'DIESEL', price_version, true, 14) NOT BETWEEN 359 AND 360
+    OR has_column_privilege(current_user, 'public.price_confirmations', 'observed_price_at', 'INSERT')
+    OR has_function_privilege(current_user,
+      'public.release_2_feedback_delay(uuid,uuid,public.fuel_type,timestamptz)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Falló la compatibilidad segura con Sprint 1';
+  END IF;
+  BEGIN
+    INSERT INTO public.price_confirmations (station_id, fuel_type, user_id, reported_price, is_accurate, comment)
+    VALUES (station, 'DIESEL', auth.uid(), 14, true, NULL);
+  EXCEPTION WHEN raise_exception THEN was_rejected := true;
+  END;
+  IF NOT was_rejected THEN RAISE EXCEPTION 'El cliente Sprint 1 eludió el intervalo de espera'; END IF;
+END $$;
+RESET ROLE;
 ROLLBACK;

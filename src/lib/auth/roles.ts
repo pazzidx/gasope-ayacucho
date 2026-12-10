@@ -41,8 +41,9 @@ export function getRoleDescription(role: UserRole): string {
 }
 
 export function getSafeNextPath(next: string | null): string | null {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) {
-    return null;
-  }
-  return next;
+  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\u0000-\u0020\u007f]/.test(next)) return null;
+  const base = "https://gasope.invalid";
+  const target = new URL(next, base);
+  return target.origin === base && !target.pathname.startsWith("//")
+    ? `${target.pathname}${target.search}${target.hash}` : null;
 }

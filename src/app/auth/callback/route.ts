@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { syncUserProfile } from "@/lib/auth/profile";
 import {
@@ -10,6 +11,15 @@ import {
   getSafeNextPath,
   sanitizeRegisterableRole,
 } from "@/lib/auth/roles";
+
+const VALID_EMAIL_OTP_TYPES = new Set<EmailOtpType>([
+  "signup",
+  "invite",
+  "magiclink",
+  "recovery",
+  "email_change",
+  "email",
+]);
 
 function buildRedirectResponse(
   request: NextRequest,
@@ -32,6 +42,8 @@ function buildRedirectResponse(
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const code = searchParams.get("code");
+  const tokenHash = searchParams.get("token_hash");
+  const typeParam = searchParams.get("type");
   const oauthError = searchParams.get("error");
   const oauthDescription = searchParams.get("error_description");
 
@@ -51,24 +63,73 @@ export async function GET(request: NextRequest) {
     if (oauthDescription) {
       errorUrl.searchParams.set("error_description", oauthDescription);
     }
+    if (nextParam) {
+      errorUrl.searchParams.set("next", nextParam);
+    }
     return buildRedirectResponse(
       request,
       `${errorUrl.pathname}${errorUrl.search}`
     );
   }
 
-  if (!code) {
-    return buildRedirectResponse(request, `${errorRoute}?error=missing_code`);
-  }
-
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+  let verifiedUser = null;
 
-  if (error || !data.user) {
-    return buildRedirectResponse(request, `${errorRoute}?error=oauth_error`);
+  if (tokenHash && typeParam && VALID_EMAIL_OTP_TYPES.has(typeParam as EmailOtpType)) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: typeParam as EmailOtpType,
+    });
+
+    if (error || !data.user) {
+      const errorUrl = new URL(errorRoute, request.nextUrl.origin);
+      errorUrl.searchParams.set("error", "missing_code");
+      if (nextParam) errorUrl.searchParams.set("next", nextParam);
+      return buildRedirectResponse(
+        request,
+        `${errorUrl.pathname}${errorUrl.search}`
+      );
+    }
+    verifiedUser = data.user;
+  } else if (code) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+    if (error || !data.user) {
+      const errorUrl = new URL(errorRoute, request.nextUrl.origin);
+      errorUrl.searchParams.set("error", "oauth_error");
+      if (nextParam) errorUrl.searchParams.set("next", nextParam);
+      return buildRedirectResponse(
+        request,
+        `${errorUrl.pathname}${errorUrl.search}`
+      );
+    }
+    verifiedUser = data.user;
+  } else {
+    const errorUrl = new URL(errorRoute, request.nextUrl.origin);
+    errorUrl.searchParams.set("error", "missing_code");
+    if (nextParam) errorUrl.searchParams.set("next", nextParam);
+    return buildRedirectResponse(
+      request,
+      `${errorUrl.pathname}${errorUrl.search}`
+    );
   }
 
-  const profile = await syncUserProfile(supabase, data.user, {
+  if (!verifiedUser.email_confirmed_at) {
+    const pendingUrl = new URL("/login", request.nextUrl.origin);
+    pendingUrl.searchParams.set("verify", "pending");
+    if (verifiedUser.email) {
+      pendingUrl.searchParams.set("email", verifiedUser.email);
+    }
+    if (nextParam) {
+      pendingUrl.searchParams.set("next", nextParam);
+    }
+    return buildRedirectResponse(
+      request,
+      `${pendingUrl.pathname}${pendingUrl.search}`
+    );
+  }
+
+  const profile = await syncUserProfile(supabase, verifiedUser, {
     preferredRole: roleParam,
     isRegistrationFlow: sourceParam === "register",
   });
@@ -77,7 +138,7 @@ export async function GET(request: NextRequest) {
     profile?.role ??
     sanitizeRegisterableRole(
       roleParam ??
-        (data.user.user_metadata as Record<string, unknown> | undefined)?.role
+        (verifiedUser.user_metadata as Record<string, unknown> | undefined)?.role
     );
 
   const destination = nextParam ?? getRedirectPathByRole(effectiveRole);

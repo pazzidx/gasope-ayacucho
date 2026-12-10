@@ -86,21 +86,21 @@ async function SuperAdminContent() {
       highlights={SUPER_ADMIN_HIGHLIGHTS}
       navLinks={getSuperAdminNavLinks("/super-admin")}
     >
-      <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
-        <h2 className="text-base font-bold text-[#0F172A]">
+      <section className="rounded-3xl border border-[#1F362C] bg-[#13201A] p-6">
+        <h2 className="text-base font-bold text-slate-100">
           Resumen de módulos exclusivos
         </h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-slate-300">
           Todas las subrutas bajo{" "}
-          <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">
+          <code className="rounded bg-[#0D1713] px-1.5 py-0.5 font-mono text-xs text-[#34D399]">
             /super-admin/*
           </code>{" "}
           están protegidas por{" "}
-          <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">
+          <code className="rounded bg-[#0D1713] px-1.5 py-0.5 font-mono text-xs text-[#34D399]">
             src/middleware.ts
           </code>{" "}
           y políticas RLS{" "}
-          <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-xs">
+          <code className="rounded bg-[#0D1713] px-1.5 py-0.5 font-mono text-xs text-[#34D399]">
             is_super_admin()
           </code>
           .
@@ -113,22 +113,22 @@ async function SuperAdminContent() {
               <Link
                 key={metric.label}
                 href={metric.href}
-                className="group flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 transition hover:border-indigo-200 hover:bg-white hover:shadow-xs"
+                className="group flex flex-col justify-between rounded-2xl border border-[#1F362C] bg-[#0D1713] p-4 transition hover:border-emerald-400/40 hover:bg-[#16261F]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-400/15 text-[#34D399]">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <ArrowRight
-                    className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-700"
+                    className="h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-[#34D399]"
                     aria-hidden="true"
                   />
                 </div>
                 <div className="mt-4">
-                  <p className="text-2xl font-extrabold text-[#0F172A]">
+                  <p className="text-2xl font-extrabold tabular-nums text-slate-100">
                     {metric.value}
                   </p>
-                  <p className="text-xs font-medium text-slate-600">
+                  <p className="text-xs font-medium text-slate-300">
                     {metric.label}
                   </p>
                 </div>
@@ -145,8 +145,8 @@ export default function SuperAdminPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F8FAFC] p-6">
-          <div className="mx-auto h-64 max-w-5xl animate-pulse rounded-3xl border border-[#E2E8F0] bg-white" />
+        <div className="min-h-screen bg-[#0B1410] p-6">
+          <div className="mx-auto h-64 max-w-5xl animate-pulse rounded-3xl border border-[#1F362C] bg-[#13201A]" />
         </div>
       }
     >

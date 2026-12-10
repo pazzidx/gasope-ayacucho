@@ -88,13 +88,13 @@ export function ProfileForm({
           role={statusMessage.type === "error" ? "alert" : "status"}
           className={`flex items-start gap-2.5 rounded-2xl border p-3.5 text-sm ${
             statusMessage.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-              : "border-rose-200 bg-rose-50 text-rose-800"
+              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+              : "border-rose-500/40 bg-rose-500/10 text-rose-200"
           }`}
         >
           {statusMessage.type === "success" && (
             <CheckCircle2
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#34D399]"
               aria-hidden="true"
             />
           )}
@@ -105,7 +105,7 @@ export function ProfileForm({
       <div className="space-y-1.5">
         <label
           htmlFor="profile-full-name"
-          className="block text-sm font-semibold text-[#0F172A]"
+          className="block text-sm font-semibold text-slate-200"
         >
           Nombre completo
         </label>
@@ -121,15 +121,15 @@ export function ProfileForm({
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             aria-invalid={Boolean(fieldErrors.fullName)}
-            className={`w-full rounded-xl border bg-white py-2.5 pl-10 pr-3.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 ${
+            className={`w-full rounded-xl border bg-[#0D1713] py-2.5 pl-10 pr-3.5 text-sm text-slate-100 focus:outline-none focus:ring-2 ${
               fieldErrors.fullName
-                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
-                : "border-[#E2E8F0] focus:border-[#0F766E] focus:ring-teal-100"
+                ? "border-rose-400 focus:border-rose-400 focus:ring-rose-500/20"
+                : "border-[#1F362C] focus:border-[#34D399] focus:ring-emerald-400/20"
             }`}
           />
         </div>
         {fieldErrors.fullName && (
-          <p className="text-xs font-medium text-rose-600">
+          <p className="text-xs font-medium text-rose-300">
             {fieldErrors.fullName}
           </p>
         )}
@@ -138,7 +138,7 @@ export function ProfileForm({
       <div className="space-y-1.5">
         <label
           htmlFor="profile-district"
-          className="block text-sm font-semibold text-[#0F172A]"
+          className="block text-sm font-semibold text-slate-200"
         >
           Distrito preferido en Huamanga
         </label>
@@ -153,10 +153,10 @@ export function ProfileForm({
             value={preferredDistrict}
             onChange={(e) => setPreferredDistrict(e.target.value)}
             aria-invalid={Boolean(fieldErrors.preferredDistrict)}
-            className={`w-full rounded-xl border bg-white py-2.5 pl-10 pr-3.5 text-sm text-[#0F172A] focus:outline-none focus:ring-2 ${
+            className={`w-full rounded-xl border bg-[#0D1713] py-2.5 pl-10 pr-3.5 text-sm text-slate-100 focus:outline-none focus:ring-2 ${
               fieldErrors.preferredDistrict
-                ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200"
-                : "border-[#E2E8F0] focus:border-[#0F766E] focus:ring-teal-100"
+                ? "border-rose-400 focus:border-rose-400 focus:ring-rose-500/20"
+                : "border-[#1F362C] focus:border-[#34D399] focus:ring-emerald-400/20"
             }`}
           >
             <option value="">Sin preferencia (Todos los distritos)</option>
@@ -168,7 +168,7 @@ export function ProfileForm({
           </select>
         </div>
         {fieldErrors.preferredDistrict && (
-          <p className="text-xs font-medium text-rose-600">
+          <p className="text-xs font-medium text-rose-300">
             {fieldErrors.preferredDistrict}
           </p>
         )}
@@ -177,7 +177,7 @@ export function ProfileForm({
       <button
         type="submit"
         disabled={isSaving}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-semibold text-white shadow-xs transition hover:bg-[#115E59] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-6"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#34D399] px-4 py-3 text-sm font-bold text-[#062419] shadow-xs transition hover:bg-[#10B981] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-6"
       >
         {isSaving ? (
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

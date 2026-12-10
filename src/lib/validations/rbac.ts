@@ -52,5 +52,19 @@ export const ownerStationEditSchema = z.object({
     .transform((val) => (val === "" ? null : val)),
 });
 
+export const upsertFuelPriceSchema = z.object({
+  stationId: z.string().uuid("Identificador de estación inválido."),
+  fuelType: z.enum(["REGULAR", "PREMIUM", "DIESEL", "GLP", "GNV"], {
+    message: "Selecciona un tipo de combustible válido.",
+  }),
+  price: z.coerce
+    .number()
+    .finite("Ingresa un precio numérico válido.")
+    .positive("El precio debe ser mayor a S/ 0.00.")
+    .max(200, "El precio no puede superar S/ 200.00."),
+  inStock: z.boolean(),
+});
+
 export type UpdateProfileValues = z.infer<typeof updateProfileSchema>;
 export type OwnerStationEditValues = z.infer<typeof ownerStationEditSchema>;
+export type UpsertFuelPriceValues = z.infer<typeof upsertFuelPriceSchema>;

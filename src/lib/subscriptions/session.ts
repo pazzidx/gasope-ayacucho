@@ -5,7 +5,7 @@ export async function getSubscriptionSession() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return null;
+  if (!user || !user.email_confirmed_at) return null;
 
   const { data: profile, error, status } = await supabase
     .from("profiles")

@@ -31,7 +31,7 @@ export function buildOsrmUrl(base: string, { origin, destination }: z.infer<type
   const pair = (point: z.infer<typeof coordinates>) =>
     `${point.longitude.toFixed(6)},${point.latitude.toFixed(6)}`;
   const url = new URL(`route/v1/driving/${pair(origin)};${pair(destination)}`, `${base.replace(/\/+$/, "")}/`);
-  url.search = "overview=simplified&geometries=geojson&steps=false&alternatives=false";
+  url.search = "overview=full&geometries=geojson&steps=false&alternatives=false";
   return url;
 }
 

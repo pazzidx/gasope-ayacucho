@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeRegisterableRole } from "@/lib/auth/roles";
 import type { ProfileRow, UserRole } from "@/types/database";
+import type { User } from "@supabase/supabase-js";
 
 export interface AuthenticatedSession {
   userId: string;
@@ -9,7 +10,12 @@ export interface AuthenticatedSession {
   avatarUrl: string | null;
   initials: string;
   role: UserRole;
+  emailConfirmedAt: string;
   profile: ProfileRow | null;
+}
+
+export function isUserEmailConfirmed(user: User | null | undefined): boolean {
+  return Boolean(user?.email_confirmed_at);
 }
 
 function buildInitials(name: string, email: string): string {
@@ -27,7 +33,7 @@ export async function getAuthenticatedSession(): Promise<AuthenticatedSession | 
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
+  if (!user || !user.email_confirmed_at) {
     return null;
   }
 
@@ -62,6 +68,7 @@ export async function getAuthenticatedSession(): Promise<AuthenticatedSession | 
     avatarUrl,
     initials: buildInitials(fullName, email),
     role,
+    emailConfirmedAt: user.email_confirmed_at,
     profile: profile ?? null,
   };
 }

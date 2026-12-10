@@ -17,10 +17,13 @@ export interface SubscriptionPlanDefinition {
   name: string;
   tagline: string;
   /**
-   * Precio mensual provisional para el MVP en Soles (PEN).
-   * Pendiente de validación comercial final por el equipo.
+   * Precio mensual en Soles (PEN).
    */
   pricePen: number;
+  /**
+   * Equivalente anual en Soles (PEN).
+   */
+  annualPricePen: number;
   billingCycleLabel: string;
   durationLabel: string;
   isPaid: boolean;
@@ -57,7 +60,8 @@ export const SUBSCRIPTION_PLANS: Record<
     name: "Plan Gratuito",
     tagline: "Empieza a usar tu cuenta de grifo sin costo mensual.",
     pricePen: 0.0,
-    billingCycleLabel: "Sin costo mensual",
+    annualPricePen: 0.0,
+    billingCycleLabel: "por mes",
     durationLabel: "Sin vencimiento",
     isPaid: false,
     recommended: false,
@@ -72,8 +76,8 @@ export const SUBSCRIPTION_PLANS: Record<
         availability: "DISPONIBLE",
       },
       {
-        label: "Solicita la revisión del registro de tu estación.",
-        availability: "PROXIMAMENTE",
+        label: "Presencia en el comparador público tras aprobación RUC.",
+        availability: "DISPONIBLE",
       },
     ],
   },
@@ -82,6 +86,7 @@ export const SUBSCRIPTION_PLANS: Record<
     name: "Plan Básico",
     tagline: "Operación esencial proyectada para estaciones de servicio individuales.",
     pricePen: 10.0,
+    annualPricePen: 120.0,
     billingCycleLabel: "por mes",
     durationLabel: "1 mes calendario desde aprobación",
     isPaid: true,
@@ -89,19 +94,19 @@ export const SUBSCRIPTION_PLANS: Record<
     targetAudience: "Grifos individuales",
     benefits: [
       {
-        label: "Solicita el plan para una estación propia y aprobada",
+        label: "Solicita el plan para una estación propia y aprobada.",
         availability: "DISPONIBLE",
       },
       {
-        label: "Actualiza precios y disponibilidad de una estación aprobada.",
-        availability: "PROXIMAMENTE",
-      },
-      {
-        label: "Muestra los servicios y medios de pago que ofrece tu grifo.",
-        availability: "PROXIMAMENTE",
+        label: "Actualiza precios y disponibilidad en vivo de tu estación.",
+        availability: "DISPONIBLE",
       },
       {
         label: "Muestra el Sello Grifo Transparente y su código QR en surtidor.",
+        availability: "DISPONIBLE",
+      },
+      {
+        label: "Muestra los servicios y medios de pago que ofrece tu grifo.",
         availability: "PROXIMAMENTE",
       },
     ],
@@ -111,6 +116,7 @@ export const SUBSCRIPTION_PLANS: Record<
     name: "Plan Pro",
     tagline: "Mayor visibilidad comercial proyectada y captación en ruta.",
     pricePen: 21.0,
+    annualPricePen: 252.0,
     billingCycleLabel: "por mes",
     durationLabel: "1 mes calendario desde aprobación",
     isPaid: true,
@@ -122,15 +128,15 @@ export const SUBSCRIPTION_PLANS: Record<
         availability: "DISPONIBLE",
       },
       {
+        label: "Actualización en tiempo real vía Supabase Realtime.",
+        availability: "DISPONIBLE",
+      },
+      {
         label: "Destaca tu grifo en el comparador de tu distrito.",
         availability: "PROXIMAMENTE",
       },
       {
-        label: "Publica ofertas por tiempo limitado.",
-        availability: "PROXIMAMENTE",
-      },
-      {
-        label: "Consulta las confirmaciones de precios de tus clientes.",
+        label: "Publica ofertas flash por tiempo limitado.",
         availability: "PROXIMAMENTE",
       },
     ],
@@ -140,6 +146,7 @@ export const SUBSCRIPTION_PLANS: Record<
     name: "Plan Corporativo",
     tagline: "Herramientas comerciales para tu estación en Ayacucho.",
     pricePen: 39.0,
+    annualPricePen: 468.0,
     billingCycleLabel: "por mes",
     durationLabel: "1 mes calendario desde aprobación",
     isPaid: true,
@@ -151,11 +158,11 @@ export const SUBSCRIPTION_PLANS: Record<
         availability: "DISPONIBLE",
       },
       {
-        label: "Consulta un resumen de la actividad comercial de tu estación.",
-        availability: "PROXIMAMENTE",
+        label: "Gestión multi-estación con Sello Transparente y QR.",
+        availability: "DISPONIBLE",
       },
       {
-        label: "Visibilidad preferencial en consultas de ruta y comparador en vivo.",
+        label: "Visibilidad preferencial en consultas de ruta y comparador.",
         availability: "PROXIMAMENTE",
       },
       {
@@ -353,26 +360,26 @@ export function getSubscriptionStatusMeta(status: SubscriptionStatus): {
       return {
         label: "Activa",
         description: "Suscripción vigente en la plataforma.",
-        badgeClasses: "border-emerald-200 bg-emerald-50 text-emerald-800",
+        badgeClasses: "border-emerald-400/35 bg-emerald-500/15 text-[#34D399]",
       };
     case "PENDIENTE":
       return {
         label: "En revisión",
         description: "En espera de aprobación por el Super Administrador.",
-        badgeClasses: "border-amber-200 bg-amber-50 text-amber-900",
+        badgeClasses: "border-amber-400/35 bg-amber-500/15 text-amber-200",
       };
     case "CANCELADA":
       return {
         label: "Cancelada",
         description: "Suscripción cancelada.",
-        badgeClasses: "border-rose-200 bg-rose-50 text-rose-800",
+        badgeClasses: "border-rose-500/40 bg-rose-500/15 text-rose-200",
       };
     case "VENCIDA":
     default:
       return {
         label: "Vencida",
         description: "El periodo de vigencia ha finalizado.",
-        badgeClasses: "border-slate-300 bg-slate-100 text-slate-700",
+        badgeClasses: "border-slate-500/40 bg-slate-500/15 text-slate-300",
       };
   }
 }

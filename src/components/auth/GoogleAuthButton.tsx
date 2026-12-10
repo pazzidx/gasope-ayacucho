@@ -119,11 +119,11 @@ export function GoogleAuthButton({
       type="button"
       onClick={handleGoogleAuth}
       disabled={disabled || isLoading}
-      className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-sm font-semibold text-[#0F172A] shadow-xs transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#1F362C] bg-[#16261F] px-4 py-3 text-sm font-semibold text-slate-100 transition hover:border-emerald-400/40 hover:bg-[#1B3027] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
     >
       {isLoading ? (
         <Loader2
-          className="h-4 w-4 animate-spin text-[#0F766E]"
+          className="h-4 w-4 animate-spin text-[#34D399]"
           aria-hidden="true"
         />
       ) : (

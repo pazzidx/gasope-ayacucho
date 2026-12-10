@@ -33,12 +33,12 @@ interface RoleDashboardShellProps {
 function getRoleBadgeStyle(role: UserRole): string {
   switch (role) {
     case "SUPER_ADMIN":
-      return "border-indigo-200 bg-indigo-50 text-indigo-800";
+      return "border-indigo-400/35 bg-indigo-500/15 text-indigo-200";
     case "ADMIN_GRIFO":
-      return "border-amber-300 bg-amber-50 text-amber-900";
+      return "border-amber-400/35 bg-amber-500/15 text-amber-200";
     case "CONDUCTOR":
     default:
-      return "border-teal-200 bg-teal-50 text-[#0F766E]";
+      return "border-emerald-400/35 bg-emerald-500/15 text-[#34D399]";
   }
 }
 
@@ -52,20 +52,20 @@ export function RoleDashboardShell({
   children,
 }: RoleDashboardShellProps) {
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
-      <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
+    <div className="min-h-screen bg-[#0B1410] text-slate-100">
+      <header className="sticky top-0 z-20 border-b border-[#1F362C] bg-[#0D1713]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F172A] text-[#F59E0B] shadow-xs transition hover:bg-slate-800"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#34D399] text-[#062419] shadow-xs transition hover:bg-[#10B981]"
               aria-label="Ir al inicio de GASOPE Ayacucho"
             >
               <Fuel className="h-5 w-5" aria-hidden="true" />
             </Link>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-[#0F172A] sm:text-base">
+                <span className="text-sm font-bold text-slate-100 sm:text-base">
                   GASOPE Ayacucho
                 </span>
                 <span
@@ -74,8 +74,8 @@ export function RoleDashboardShell({
                   {getRoleLabel(accentRole)}
                 </span>
               </div>
-              <p className="flex items-center gap-1 text-xs text-slate-500">
-                <MapPin className="h-3 w-3 text-[#0F766E]" aria-hidden="true" />
+              <p className="flex items-center gap-1 text-xs text-emerald-200/80">
+                <MapPin className="h-3 w-3 text-[#34D399]" aria-hidden="true" />
                 <span>Huamanga, Ayacucho</span>
               </p>
             </div>
@@ -83,15 +83,22 @@ export function RoleDashboardShell({
 
           <div className="flex items-center gap-2 sm:gap-2.5">
             <Link
-              href="/perfil"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:text-sm"
+              href="/precios"
+              className="hidden items-center gap-1.5 rounded-xl border border-[#1F362C] bg-[#13201A] px-3 py-2 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400/40 hover:bg-[#16261F] sm:inline-flex sm:text-sm"
             >
-              <UserCircle2 className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+              <Fuel className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
+              <span>Precios</span>
+            </Link>
+            <Link
+              href="/perfil"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F362C] bg-[#13201A] px-3 py-2 text-xs font-semibold text-slate-100 transition hover:border-emerald-400/40 hover:bg-[#16261F] sm:text-sm"
+            >
+              <UserCircle2 className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
               <span className="hidden sm:inline">Mi perfil</span>
             </Link>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:text-sm"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F362C] bg-[#13201A] px-3 py-2 text-xs font-semibold text-slate-100 transition hover:border-emerald-400/40 hover:bg-[#16261F] sm:text-sm"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Inicio</span>
@@ -103,7 +110,7 @@ export function RoleDashboardShell({
         {navLinks && navLinks.length > 0 && (
           <nav
             aria-label="Navegación del panel"
-            className="border-t border-slate-100 bg-slate-50/70"
+            className="border-t border-[#1F362C] bg-[#0B1410]/80"
           >
             <div className="mx-auto flex max-w-5xl items-center gap-1.5 overflow-x-auto px-4 py-2 sm:px-6">
               {navLinks.map((link) => (
@@ -112,8 +119,8 @@ export function RoleDashboardShell({
                   href={link.href}
                   className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                     link.active
-                      ? "bg-[#0F172A] text-white shadow-2xs"
-                      : "text-slate-600 hover:bg-white hover:text-[#0F172A]"
+                      ? "bg-[#34D399] text-[#062419] font-bold shadow-2xs"
+                      : "text-slate-300 hover:bg-[#16261F] hover:text-slate-100"
                   }`}
                 >
                   {link.label}
@@ -125,7 +132,7 @@ export function RoleDashboardShell({
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
-        <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
+        <section className="rounded-3xl border border-[#1F362C] bg-[#13201A] p-6 shadow-xl shadow-black/25 sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-4">
               <UserAvatar
@@ -146,19 +153,19 @@ export function RoleDashboardShell({
                     </span>
                   </span>
                 </div>
-                <h1 className="text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+                <h1 className="text-xl font-bold tracking-tight text-slate-100 sm:text-2xl">
                   {panelTitle}
                 </h1>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-slate-300">
                   {session.fullName} ·{" "}
-                  <span className="font-medium text-slate-700">
+                  <span className="font-medium text-emerald-200">
                     {session.email}
                   </span>
                 </p>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-teal-200/80 bg-teal-50/70 px-4 py-3 text-xs font-medium text-[#0F766E] sm:max-w-xs">
+            <div className="rounded-2xl border border-[#1F362C] bg-[#0D1713] px-4 py-3 text-xs font-medium text-emerald-200 sm:max-w-xs">
               {panelSubtitle}
             </div>
           </div>
@@ -170,17 +177,17 @@ export function RoleDashboardShell({
               const content = (
                 <>
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="inline-block h-2 w-8 rounded-full bg-[#F59E0B]" />
+                    <span className="inline-block h-2 w-8 rounded-full bg-[#34D399]" />
                     {item.badge && (
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                      <span className="rounded-full border border-[#1F362C] bg-[#0D1713] px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
                         {item.badge}
                       </span>
                     )}
                   </div>
-                  <h2 className="text-base font-bold text-[#0F172A]">
+                  <h2 className="text-base font-bold text-slate-100">
                     {item.title}
                   </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
                     {item.description}
                   </p>
                 </>
@@ -191,7 +198,7 @@ export function RoleDashboardShell({
                   <Link
                     key={item.title}
                     href={item.href}
-                    className="block rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs transition hover:border-[#0F766E]/40 hover:shadow-md"
+                    className="block rounded-2xl border border-[#1F362C] bg-[#13201A] p-5 transition hover:border-emerald-400/40 hover:bg-[#16261F]"
                   >
                     {content}
                   </Link>
@@ -201,7 +208,7 @@ export function RoleDashboardShell({
               return (
                 <article
                   key={item.title}
-                  className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs"
+                  className="rounded-2xl border border-[#1F362C] bg-[#13201A] p-5"
                 >
                   {content}
                 </article>

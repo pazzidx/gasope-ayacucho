@@ -24,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F8FAFC] text-[#0F172A] selection:bg-teal-100 selection:text-teal-900">
+      <body className="min-h-full flex flex-col bg-[#0B1410] text-slate-100 selection:bg-emerald-400/30 selection:text-emerald-100">
         {children}
       </body>
     </html>

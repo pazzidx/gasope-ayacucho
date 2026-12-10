@@ -36,7 +36,7 @@ const HUAMANGA_DISTRICTS = [
 const DRIVER_BENEFITS = [
   "Compara precios en S/ XX.XX en tiempo real por combustible.",
   "Filtra por los 5 distritos de Huamanga o usa tu ubicación GPS.",
-  "Confirma precios en grifo y calcula tu ahorro por galón.",
+  "Traza rutas OSRM, confirma precios y calcula tu ahorro por galón.",
 ] as const;
 
 const STATION_BENEFITS = [
@@ -48,12 +48,12 @@ const STATION_BENEFITS = [
 function getRoleBadgeClasses(role: UserRole): string {
   switch (role) {
     case "SUPER_ADMIN":
-      return "border-indigo-200 bg-indigo-50 text-indigo-800";
+      return "border-indigo-400/35 bg-indigo-500/15 text-indigo-200";
     case "ADMIN_GRIFO":
-      return "border-amber-300 bg-amber-50 text-amber-900";
+      return "border-amber-400/35 bg-amber-500/15 text-amber-200";
     case "CONDUCTOR":
     default:
-      return "border-teal-200 bg-teal-50 text-[#0F766E]";
+      return "border-emerald-400/35 bg-emerald-500/15 text-[#34D399]";
   }
 }
 
@@ -65,21 +65,21 @@ async function NavbarActions() {
       <div className="flex items-center gap-2">
         <Link
           href="/suscripciones"
-          className="hidden items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:inline-flex"
+          className="hidden items-center gap-1.5 rounded-xl border border-[#1F362C] bg-[#13201A] px-3.5 py-2 text-sm font-semibold text-slate-100 transition hover:border-emerald-400/40 hover:bg-[#16261F] sm:inline-flex"
         >
           <Crown className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
           <span>Planes para grifos</span>
         </Link>
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:px-4 sm:text-sm"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F362C] bg-[#13201A] px-3 py-2 text-xs font-semibold text-slate-100 transition hover:border-emerald-400/40 hover:bg-[#16261F] sm:px-4 sm:text-sm"
         >
-          <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+          <LogIn className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
           <span>Ingresar</span>
         </Link>
         <Link
           href="/register"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-3 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#115E59] sm:px-4 sm:text-sm"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#34D399] px-3 py-2 text-xs font-bold text-[#062419] shadow-xs transition hover:bg-[#10B981] sm:px-4 sm:text-sm"
         >
           <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Crear cuenta</span>
@@ -96,7 +96,7 @@ async function NavbarActions() {
       {showPanelShortcut && (
         <Link
           href={panelPath}
-          className="hidden items-center gap-1.5 rounded-xl bg-[#F59E0B] px-3 py-2 text-xs font-bold text-[#0F172A] shadow-xs transition hover:bg-amber-400 sm:inline-flex"
+          className="hidden items-center gap-1.5 rounded-xl bg-[#34D399] px-3 py-2 text-xs font-bold text-[#062419] shadow-xs transition hover:bg-[#10B981] sm:inline-flex"
         >
           <span>Mi panel</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -104,9 +104,9 @@ async function NavbarActions() {
       )}
       <Link
         href="/perfil"
-        className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:text-sm"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-[#1F362C] bg-[#13201A] px-3 py-2 text-xs font-semibold text-slate-100 transition hover:border-emerald-400/40 hover:bg-[#16261F] sm:text-sm"
       >
-        <UserCircle2 className="h-3.5 w-3.5 text-[#0F766E]" aria-hidden="true" />
+        <UserCircle2 className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
         <span className="hidden sm:inline">Mi perfil</span>
       </Link>
       <span
@@ -126,52 +126,55 @@ async function MainSessionArea() {
     return (
       <div className="space-y-8">
         {/* Hero sin sesión */}
-        <section className="relative overflow-hidden rounded-3xl border border-[#E2E8F0] bg-gradient-to-br from-white via-teal-50/45 to-amber-50/55 p-6 shadow-sm sm:p-10">
+        <section className="relative overflow-hidden rounded-3xl border border-[#1F362C] bg-gradient-to-br from-[#13201A] via-[#101C16] to-[#16261F] p-6 shadow-xl shadow-black/30 sm:p-10">
           <div
-            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#0F766E]/10 blur-3xl"
+            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#34D399]/15 blur-3xl"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -bottom-20 left-10 h-48 w-48 rounded-full bg-[#F59E0B]/15 blur-3xl"
+            className="pointer-events-none absolute -bottom-20 left-10 h-48 w-48 rounded-full bg-[#F59E0B]/10 blur-3xl"
             aria-hidden="true"
           />
 
           <div className="relative z-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
             <div className="space-y-5 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/90 px-3.5 py-1 text-xs font-semibold text-[#0F766E] shadow-2xs">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#1F362C] bg-[#0D1713] px-3.5 py-1 text-xs font-semibold text-[#34D399]">
                 <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
                 <span>Tiempo real en los 5 distritos de Huamanga</span>
               </div>
 
-              <h1 className="text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
+              <h1 className="text-3xl font-extrabold tracking-tight text-slate-100 sm:text-4xl lg:text-[2.65rem] lg:leading-[1.12]">
                 Encuentra el mejor precio de combustible en Ayacucho al instante.
               </h1>
 
-              <p className="max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
-                Consulta tarifas actualizadas en <strong>S/ XX.XX</strong> para
-                Regular, Premium, Diésel, GLP y GNV, valida disponibilidad real
-                en grifo y ahorra en cada ruta por Huamanga.
+              <p className="max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+                Consulta tarifas actualizadas en{" "}
+                <strong className="text-[#34D399] tabular-nums whitespace-nowrap">
+                  S/ XX.XX
+                </strong>{" "}
+                para Regular, Premium, Diésel, GLP y GNV, valida disponibilidad
+                real en grifo y ahorra en cada ruta por Huamanga.
               </p>
 
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link
-                  href="/register"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-teal-900/10 transition hover:bg-[#115E59] active:scale-[0.99]"
+                  href="/precios"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#34D399] px-6 py-3.5 text-sm font-bold text-[#062419] shadow-md shadow-emerald-950/40 transition hover:bg-[#10B981] active:scale-[0.99]"
                 >
-                  <UserPlus className="h-4 w-4" aria-hidden="true" />
-                  <span>Crear cuenta gratis</span>
+                  <Fuel className="h-4 w-4" aria-hidden="true" />
+                  <span>Ver precios en vivo</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  href="/login"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#E2E8F0] bg-white px-6 py-3.5 text-sm font-semibold text-[#0F172A] shadow-xs transition hover:border-slate-300 hover:bg-slate-50"
+                  href="/register"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[#1F362C] bg-[#0D1713] px-6 py-3.5 text-sm font-semibold text-slate-100 transition hover:border-emerald-400/40 hover:bg-[#16261F]"
                 >
-                  <LogIn className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
-                  <span>Ya tengo cuenta</span>
+                  <UserPlus className="h-4 w-4 text-[#34D399]" aria-hidden="true" />
+                  <span>Crear cuenta gratis</span>
                 </Link>
                 <Link
                   href="/suscripciones"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-3.5 text-sm font-semibold text-amber-950 shadow-xs transition hover:bg-amber-100/80 sm:hidden"
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-amber-400/35 bg-amber-500/10 px-5 py-3.5 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/20 sm:hidden"
                 >
                   <Crown className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
                   <span>Planes para grifos</span>
@@ -180,17 +183,17 @@ async function MainSessionArea() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-md shadow-slate-200/60">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="rounded-2xl border border-[#1F362C] bg-[#0D1713] p-5 shadow-lg">
+                <div className="flex items-center justify-between border-b border-[#1F362C] pb-3">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Referencia en vivo
                     </p>
-                    <p className="text-sm font-bold text-[#0F172A]">
+                    <p className="text-sm font-bold text-slate-100">
                       Combustibles monitoreados
                     </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-200">
                     <Gauge className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
                     Huamanga
                   </span>
@@ -205,23 +208,23 @@ async function MainSessionArea() {
                   ].map((item) => (
                     <div
                       key={item.fuel}
-                      className="rounded-xl border border-slate-100 bg-[#F8FAFC] p-3"
+                      className="rounded-xl border border-[#1F362C] bg-[#13201A] p-3"
                     >
-                      <p className="text-xs font-bold text-[#0F766E]">
+                      <p className="text-xs font-bold text-[#34D399]">
                         {item.fuel}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-[11px] text-slate-400">
                         {item.tag}
                       </p>
                     </div>
                   ))}
                 </div>
 
-                <p className="mt-4 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                  <BadgeCheck className="h-4 w-4 shrink-0 text-[#0F766E]" aria-hidden="true" />
+                <p className="mt-4 flex items-center gap-2 rounded-xl border border-[#1F362C] bg-[#13201A] px-3 py-2 text-xs text-slate-300">
+                  <BadgeCheck className="h-4 w-4 shrink-0 text-[#34D399]" aria-hidden="true" />
                   <span>
-                    Regístrate con Google o correo como Conductor o Admin de
-                    Grifo.
+                    Comparador público 100 % abierto. Regístrate para confirmar
+                    precios o gestionar tu grifo.
                   </span>
                 </p>
               </div>
@@ -231,28 +234,28 @@ async function MainSessionArea() {
 
         {/* Tarjetas de beneficios por rol */}
         <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <article className="flex flex-col justify-between rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs transition hover:border-teal-200 hover:shadow-md">
+          <article className="flex flex-col justify-between rounded-3xl border border-[#1F362C] bg-[#13201A] p-6 transition hover:border-emerald-400/40">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-50 text-[#0F766E]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-400/15 text-[#34D399]">
                   <Car className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-[#0F766E]">
+                <span className="rounded-full border border-emerald-400/35 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-[#34D399]">
                   CONDUCTOR
                 </span>
               </div>
               <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">
+                <h2 className="text-lg font-bold text-slate-100">
                   Para Conductores en Ruta
                 </h2>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-slate-300">
                   Elige el grifo más económico y cercano antes de salir.
                 </p>
               </div>
-              <ul className="space-y-2 text-sm text-slate-700">
+              <ul className="space-y-2 text-sm text-slate-300">
                 {DRIVER_BENEFITS.map((benefit) => (
                   <li key={benefit} className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F766E]" />
+                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#34D399]" />
                     <span>{benefit}</span>
                   </li>
                 ))}
@@ -261,34 +264,34 @@ async function MainSessionArea() {
 
             <div className="pt-5">
               <Link
-                href="/register"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F766E] hover:text-[#115E59]"
+                href="/precios"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#34D399] hover:text-[#10B981]"
               >
-                <span>Registrarme como Conductor</span>
+                <span>Comparar precios ahora</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </article>
 
-          <article className="flex flex-col justify-between rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs transition hover:border-amber-200 hover:shadow-md">
+          <article className="flex flex-col justify-between rounded-3xl border border-[#1F362C] bg-[#13201A] p-6 transition hover:border-amber-400/40">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-[#F59E0B]">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-400/15 text-[#F59E0B]">
                   <Fuel className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">
+                <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-200">
                   ADMIN_GRIFO
                 </span>
               </div>
               <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">
+                <h2 className="text-lg font-bold text-slate-100">
                   Para Administradores de Grifo
                 </h2>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-slate-300">
                   Atrae más vehículos con precios transparentes y promociones.
                 </p>
               </div>
-              <ul className="space-y-2 text-sm text-slate-700">
+              <ul className="space-y-2 text-sm text-slate-300">
                 {STATION_BENEFITS.map((benefit) => (
                   <li key={benefit} className="flex items-start gap-2">
                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F59E0B]" />
@@ -301,7 +304,7 @@ async function MainSessionArea() {
             <div className="pt-5">
               <Link
                 href="/register"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-700 hover:text-amber-800"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-amber-300 hover:text-amber-200"
               >
                 <span>Registrar mi estación de servicio</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -317,7 +320,7 @@ async function MainSessionArea() {
   const hasDedicatedPanel = session.role !== "CONDUCTOR";
 
   return (
-    <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-8">
+    <section className="rounded-3xl border border-[#1F362C] bg-[#13201A] p-6 shadow-xl shadow-black/25 sm:p-8">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
           <UserAvatar
@@ -329,9 +332,9 @@ async function MainSessionArea() {
 
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-[#34D399]">
                 <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sesión activa</span>
+                <span>Sesión verificada</span>
               </span>
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${getRoleBadgeClasses(session.role)}`}
@@ -345,13 +348,13 @@ async function MainSessionArea() {
             </div>
 
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">
                 Hola, {session.fullName}
               </h1>
-              <p className="text-sm text-slate-600">{session.email}</p>
+              <p className="text-sm text-slate-300">{session.email}</p>
             </div>
 
-            <p className="max-w-xl text-sm leading-relaxed text-slate-600">
+            <p className="max-w-xl text-sm leading-relaxed text-slate-300">
               {getRoleDescription(session.role)}
             </p>
 
@@ -359,7 +362,7 @@ async function MainSessionArea() {
               {hasDedicatedPanel && (
                 <Link
                   href={rolePanelPath}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#115E59]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#34D399] px-5 py-2.5 text-sm font-bold text-[#062419] shadow-xs transition hover:bg-[#10B981]"
                 >
                   <span>Ir al panel de {getRoleLabel(session.role)}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -367,15 +370,15 @@ async function MainSessionArea() {
               )}
               <Link
                 href="/perfil"
-                className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] shadow-2xs transition hover:bg-slate-50"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#1F362C] bg-[#0D1713] px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-emerald-400/40 hover:bg-[#16261F]"
               >
-                <UserCircle2 className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                <UserCircle2 className="h-4 w-4 text-[#34D399]" aria-hidden="true" />
                 <span>Mi perfil y permisos</span>
               </Link>
               {session.role === "SUPER_ADMIN" && (
                 <Link
                   href="/suscripciones"
-                  className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-sm font-semibold text-amber-950 shadow-2xs transition hover:bg-amber-100/70"
+                  className="inline-flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/20"
                 >
                   <Crown className="h-4 w-4 text-[#F59E0B]" aria-hidden="true" />
                   <span>Supervisar suscripciones</span>
@@ -396,8 +399,8 @@ async function MainSessionArea() {
 function NavbarActionsSkeleton() {
   return (
     <div className="flex items-center gap-2 animate-pulse" aria-hidden="true">
-      <div className="h-9 w-24 rounded-xl bg-slate-100" />
-      <div className="h-9 w-28 rounded-xl bg-slate-200" />
+      <div className="h-9 w-24 rounded-xl bg-[#16261F]" />
+      <div className="h-9 w-28 rounded-xl bg-[#1F362C]" />
     </div>
   );
 }
@@ -405,16 +408,16 @@ function NavbarActionsSkeleton() {
 function MainSessionSkeleton() {
   return (
     <section
-      className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-sm sm:p-10 animate-pulse"
+      className="rounded-3xl border border-[#1F362C] bg-[#13201A] p-6 sm:p-10 animate-pulse"
       aria-hidden="true"
     >
       <div className="space-y-4">
-        <div className="h-6 w-52 rounded-full bg-slate-100" />
-        <div className="h-10 w-3/4 rounded-xl bg-slate-100" />
-        <div className="h-4 w-full max-w-xl rounded bg-slate-100" />
+        <div className="h-6 w-52 rounded-full bg-[#16261F]" />
+        <div className="h-10 w-3/4 rounded-xl bg-[#16261F]" />
+        <div className="h-4 w-full max-w-xl rounded bg-[#16261F]" />
         <div className="flex gap-3 pt-2">
-          <div className="h-12 w-44 rounded-2xl bg-slate-200" />
-          <div className="h-12 w-36 rounded-2xl bg-slate-100" />
+          <div className="h-12 w-44 rounded-2xl bg-[#1F362C]" />
+          <div className="h-12 w-36 rounded-2xl bg-[#16261F]" />
         </div>
       </div>
     </section>
@@ -423,19 +426,19 @@ function MainSessionSkeleton() {
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-1 flex-col bg-[#F8FAFC]">
-      <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
+    <div className="flex min-h-screen flex-1 flex-col bg-[#0B1410] text-slate-100">
+      <header className="sticky top-0 z-20 border-b border-[#1F362C] bg-[#0D1713]/95 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F172A] text-[#F59E0B] shadow-xs">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#34D399] text-[#062419] shadow-xs">
               <Fuel className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <span className="block text-sm font-bold tracking-tight text-[#0F172A] sm:text-base">
+              <span className="block text-sm font-bold tracking-tight text-slate-100 sm:text-base">
                 GASOPE Ayacucho
               </span>
-              <span className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                <MapPin className="h-3 w-3 text-[#0F766E]" aria-hidden="true" />
+              <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-200/80">
+                <MapPin className="h-3 w-3 text-[#34D399]" aria-hidden="true" />
                 Huamanga, Perú
               </span>
             </div>
@@ -448,25 +451,35 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 sm:py-10">
-        <Link href="/precios" className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-[#0F766E] px-4 text-sm font-bold text-white hover:bg-[#115E59]">
-          <Fuel className="h-4 w-4" aria-hidden="true" />
-          Comparar precios de combustible
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/precios"
+            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-xl bg-[#34D399] px-5 text-sm font-bold text-[#062419] shadow-sm transition hover:bg-[#10B981]"
+          >
+            <Fuel className="h-4 w-4" aria-hidden="true" />
+            <span>Comparar precios de combustible</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <span className="text-xs font-medium text-emerald-200/80">
+            Acceso público gratuito · Sin registro requerido para consultar precios
+          </span>
+        </div>
+
         <Suspense fallback={<MainSessionSkeleton />}>
           <MainSessionArea />
         </Suspense>
 
-        <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+        <section className="rounded-3xl border border-[#1F362C] bg-[#13201A] p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#34D399]">
                 Cobertura metropolitana
               </h2>
-              <p className="mt-0.5 text-sm font-semibold text-[#0F172A]">
+              <p className="mt-0.5 text-sm font-semibold text-slate-100">
                 5 distritos metropolitanos de la provincia de Huamanga
               </p>
             </div>
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-200">
               <MapPin className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
               Ayacucho, Perú
             </span>
@@ -476,7 +489,7 @@ export default function HomePage() {
             {HUAMANGA_DISTRICTS.map((district) => (
               <li
                 key={district}
-                className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-slate-700"
+                className="rounded-full border border-[#1F362C] bg-[#0D1713] px-3.5 py-1.5 text-xs font-semibold text-slate-200"
               >
                 {district}
               </li>

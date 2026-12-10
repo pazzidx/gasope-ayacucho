@@ -6,13 +6,13 @@ function RegisterFormSkeleton() {
   return (
     <div className="space-y-4 animate-pulse" aria-hidden="true">
       <div className="grid grid-cols-2 gap-3">
-        <div className="h-28 rounded-2xl bg-slate-100" />
-        <div className="h-28 rounded-2xl bg-slate-100" />
+        <div className="h-28 rounded-2xl bg-[#16261F]" />
+        <div className="h-28 rounded-2xl bg-[#16261F]" />
       </div>
-      <div className="h-11 rounded-xl bg-slate-100" />
-      <div className="h-11 rounded-xl bg-slate-100" />
-      <div className="h-11 rounded-xl bg-slate-100" />
-      <div className="h-11 rounded-xl bg-slate-200" />
+      <div className="h-11 rounded-xl bg-[#16261F]" />
+      <div className="h-11 rounded-xl bg-[#16261F]" />
+      <div className="h-11 rounded-xl bg-[#16261F]" />
+      <div className="h-11 rounded-xl bg-[#1F362C]" />
     </div>
   );
 }

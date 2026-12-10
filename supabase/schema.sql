@@ -106,7 +106,7 @@ CREATE INDEX IF NOT EXISTS idx_fuel_prices_fuel_price
   ON public.fuel_prices (fuel_type, price)
   WHERE in_stock = TRUE;
 
--- 3.4 Confirmaciones comunitarias de precios (regla anti-spam de 6 horas)
+-- 3.4 Confirmaciones comunitarias de precios (regla anti-spam de 15 minutos por grifo)
 CREATE TABLE IF NOT EXISTS public.price_confirmations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   station_id UUID NOT NULL REFERENCES public.gas_stations(id) ON DELETE CASCADE,
@@ -160,11 +160,14 @@ CREATE TABLE IF NOT EXISTS public.subscriptions (
 CREATE INDEX IF NOT EXISTS idx_subscriptions_user_status
   ON public.subscriptions (user_id, status);
 
--- 3.7 Publicidad geolocalizada en ruta (talleres, autopartes, radio 1.5 km)
+-- 3.7 Publicidad geolocalizada en ruta (talleres, autopartes, plan S/ 2.00/semana)
 CREATE TABLE IF NOT EXISTS public.route_ads (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   business_name TEXT NOT NULL,
   category TEXT NOT NULL CHECK (category IN ('TALLER', 'AUTOPARTES', 'LLANTERIA', 'LUBRICENTRO', 'OTRO')),
+  specialty TEXT,
+  coupon_text TEXT,
+  weekly_plan_pen NUMERIC(6,2) NOT NULL DEFAULT 2.00 CHECK (weekly_plan_pen >= 0),
   description TEXT,
   address TEXT NOT NULL,
   district TEXT NOT NULL CHECK (
@@ -352,6 +355,9 @@ RETURNS TABLE (
   id UUID,
   business_name TEXT,
   category TEXT,
+  specialty TEXT,
+  coupon_text TEXT,
+  weekly_plan_pen NUMERIC(6,2),
   description TEXT,
   address TEXT,
   district TEXT,
@@ -368,6 +374,9 @@ AS $$
     ra.id,
     ra.business_name,
     ra.category,
+    ra.specialty,
+    ra.coupon_text,
+    ra.weekly_plan_pen,
     ra.description,
     ra.address,
     ra.district,
@@ -539,7 +548,7 @@ CREATE POLICY "fuel_prices_owner_delete"
     OR public.is_super_admin()
   );
 
--- 5.4 Policies: price_confirmations (lectura pública; inserción con anti-spam de 6 horas)
+-- 5.4 Policies: price_confirmations (lectura pública; inserción con anti-spam de 15 minutos por grifo)
 DROP POLICY IF EXISTS "price_confirmations_public_read" ON public.price_confirmations;
 CREATE POLICY "price_confirmations_public_read"
   ON public.price_confirmations
@@ -565,8 +574,7 @@ CREATE POLICY "price_confirmations_insert_antispam"
       FROM public.price_confirmations pc
       WHERE pc.user_id = auth.uid()
         AND pc.station_id = station_id
-        AND pc.fuel_type = fuel_type
-        AND pc.created_at > NOW() - INTERVAL '6 hours'
+        AND pc.created_at > NOW() - INTERVAL '15 minutes'
     )
   );
 
@@ -835,17 +843,19 @@ $$;
 -- Proyección pública. El filtro es obligatorio también para propietarios y administradores.
 CREATE OR REPLACE FUNCTION public.get_public_fuel_prices(requested_fuel public.fuel_type)
 RETURNS TABLE (
-  station_id uuid, name text, address text, district text,
+  station_id uuid, name text, brand text, address text, district text,
   latitude double precision, longitude double precision,
-  price numeric, in_stock boolean, updated_at timestamptz
+  price numeric, in_stock boolean, updated_at timestamptz,
+  is_transparent_sealed boolean, qr_code_token text
 )
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT gs.id, gs.name, gs.address, gs.district, gs.latitude, gs.longitude,
-         fp.price, fp.in_stock, fp.updated_at
+  SELECT gs.id, gs.name, gs.brand, gs.address, gs.district, gs.latitude, gs.longitude,
+         fp.price, fp.in_stock, fp.updated_at,
+         gs.is_transparent_sealed, gs.qr_code_token
   FROM public.fuel_prices AS fp
   JOIN public.gas_stations AS gs ON gs.id = fp.station_id
   WHERE gs.status = 'APROBADO' AND fp.fuel_type = requested_fuel

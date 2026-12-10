@@ -84,6 +84,23 @@ export async function middleware(request: NextRequest) {
     );
   }
 
+  // Bloqueo obligatorio mientras el correo no haya sido confirmado
+  if (!user.email_confirmed_at) {
+    const requestedPath = `${pathname}${search}`;
+    const verifyParams = new URLSearchParams({
+      verify: "pending",
+      next: requestedPath,
+    });
+    if (user.email) {
+      verifyParams.set("email", user.email);
+    }
+    return createRedirectWithCookies(
+      request,
+      `/login?${verifyParams.toString()}`,
+      supabaseResponse
+    );
+  }
+
   // CA 1: Consulta el role del usuario autenticado en public.profiles
   const { data: profile } = await supabase
     .from("profiles")

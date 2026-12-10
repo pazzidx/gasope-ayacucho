@@ -6,6 +6,24 @@ interface AuthErrorLike {
   error_description?: string;
 }
 
+export function isEmailNotConfirmedError(
+  error: AuthErrorLike | null | undefined
+): boolean {
+  if (!error) return false;
+  const code = (error.code ?? error.error_code ?? "").toLowerCase();
+  const message = (
+    error.message ??
+    error.msg ??
+    error.error_description ??
+    ""
+  ).toLowerCase();
+
+  return (
+    code === "email_not_confirmed" ||
+    message.includes("email not confirmed")
+  );
+}
+
 export function mapAuthErrorMessage(error: AuthErrorLike | null | undefined): string {
   if (!error) {
     return "Ocurrió un error inesperado. Inténtalo nuevamente.";

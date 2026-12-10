@@ -113,6 +113,9 @@ export type RouteAdRow = {
   id: string;
   business_name: string;
   category: RouteAdCategory;
+  specialty: string | null;
+  coupon_text: string | null;
+  weekly_plan_pen: number;
   description: string | null;
   address: string;
   district: HuamangaDistrict;
@@ -314,6 +317,9 @@ export type Database = {
           id?: string;
           business_name: string;
           category: RouteAdCategory;
+          specialty?: string | null;
+          coupon_text?: string | null;
+          weekly_plan_pen?: number;
           description?: string | null;
           address: string;
           district: HuamangaDistrict;
@@ -333,6 +339,9 @@ export type Database = {
           id?: string;
           business_name?: string;
           category?: RouteAdCategory;
+          specialty?: string | null;
+          coupon_text?: string | null;
+          weekly_plan_pen?: number;
           description?: string | null;
           address?: string;
           district?: HuamangaDistrict;
@@ -360,6 +369,7 @@ export type Database = {
         Returns: {
           station_id: string;
           name: string;
+          brand?: string | null;
           address: string;
           district: HuamangaDistrict;
           latitude: number;
@@ -367,6 +377,8 @@ export type Database = {
           price: number;
           in_stock: boolean;
           updated_at: string;
+          is_transparent_sealed?: boolean;
+          qr_code_token?: string | null;
         }[];
       };
       is_super_admin: {
@@ -389,6 +401,9 @@ export type Database = {
           id: string;
           business_name: string;
           category: string;
+          specialty?: string | null;
+          coupon_text?: string | null;
+          weekly_plan_pen?: number;
           description: string | null;
           address: string;
           district: string;
